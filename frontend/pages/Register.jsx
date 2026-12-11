@@ -1,0 +1,455 @@
+
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useAuth } from '../hooks/useAuth'
+import lifeSyncLogo from '../assets/logo_lifesync.png'
+
+function Register() {
+  const { register } = useAuth()
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+  })
+
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+
+  const handleChange = (e) => {
+    const { name, value } = e.target
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }))
+
+    setError('')
+    setSuccess('')
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+
+    setError('')
+    setSuccess('')
+
+    if (
+      !formData.name.trim() ||
+      !formData.email.trim() ||
+      !formData.password ||
+      !formData.confirmPassword
+    ) {
+      setError('Please fill in all fields.')
+      return
+    }
+
+    if (formData.name.trim().length < 2) {
+      setError('Name must contain at least 2 characters.')
+      return
+    }
+
+    if (formData.password.length < 8) {
+      setError('Password must contain at least 8 characters.')
+      return
+    }
+
+    if (formData.password !== formData.confirmPassword) {
+      setError('Passwords do not match.')
+      return
+    }
+
+    try {
+      setLoading(true)
+      await register(
+        formData.name.trim(),
+        formData.email.trim().toLowerCase(),
+        formData.password
+      )
+
+      setSuccess('Account created successfully! You can now log in.')
+
+      setFormData({
+        name: '',
+        email: '',
+        password: '',
+        confirmPassword: '',
+      })
+    } catch (error) {
+      setError(
+        error.message ||
+        'Unable to connect to the server. Please try again.'
+      )
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="register-page">
+
+      <style>{`
+        * {
+          box-sizing: border-box;
+        }
+
+        .register-page {
+          min-height: 100vh;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 40px 20px;
+          background: #fcf9f5;
+          font-family: 'Manrope', sans-serif;
+        }
+
+        .register-card {
+          width: 100%;
+          max-width: 460px;
+          padding: 42px;
+          background: #ffffff;
+          border: 1px solid #eee7df;
+          border-radius: 18px;
+          box-shadow: 0 12px 40px rgba(70, 45, 30, 0.06);
+        }
+
+        .register-brand {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          margin-bottom: 34px;
+        }
+
+        .register-logo {
+          width: 150px;
+          max-width: 100%;
+          height: auto;
+          display: block;
+          border-radius: 11px;
+          object-fit: contain;
+        }
+
+        .register-heading {
+          margin-bottom: 28px;
+        }
+
+        .register-eyebrow {
+          margin-bottom: 9px;
+          color: #9f402d;
+          font-size: 11px;
+          font-weight: 800;
+          letter-spacing: 2px;
+        }
+
+        .register-heading h1 {
+          margin: 0 0 9px;
+          color: #302923;
+          font-size: 27px;
+          font-weight: 800;
+        }
+
+        .register-heading > p:last-child {
+          margin: 0;
+          color: #827a72;
+          font-size: 13px;
+          line-height: 1.7;
+        }
+
+        .register-form {
+          display: flex;
+          flex-direction: column;
+          gap: 18px;
+        }
+
+        .register-field {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+
+        .register-field label {
+          color: #403831;
+          font-size: 13px;
+          font-weight: 700;
+        }
+
+        .register-field input {
+          width: 100%;
+          padding: 13px 14px;
+          border: 1px solid #e8e0d8;
+          border-radius: 9px;
+          outline: none;
+          background: #fffdfa;
+          color: #302923;
+          font-family: inherit;
+          font-size: 13px;
+          transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .register-field input::placeholder {
+          color: #aaa198;
+        }
+
+        .register-field input:focus {
+          border-color: #9f402d;
+          box-shadow: 0 0 0 3px rgba(159, 64, 45, 0.09);
+        }
+
+        .password-wrapper {
+          position: relative;
+        }
+
+        .password-wrapper input {
+          padding-right: 65px;
+        }
+
+        .password-toggle {
+          position: absolute;
+          top: 50%;
+          right: 13px;
+          transform: translateY(-50%);
+          border: none;
+          background: transparent;
+          color: #9f402d;
+          font-family: inherit;
+          font-size: 12px;
+          font-weight: 700;
+          cursor: pointer;
+        }
+
+        .register-button {
+          width: 100%;
+          margin-top: 5px;
+          padding: 14px;
+          border: none;
+          border-radius: 9px;
+          background: #9f402d;
+          color: #ffffff;
+          font-family: inherit;
+          font-size: 14px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: background 0.2s;
+        }
+
+        .register-button:hover {
+          background: #823322;
+        }
+
+        .register-button:disabled {
+          opacity: 0.65;
+          cursor: not-allowed;
+        }
+
+        .register-message {
+          padding: 12px;
+          border-radius: 8px;
+          font-size: 12px;
+          line-height: 1.6;
+        }
+
+        .error-message {
+          background: #fff0ed;
+          color: #b42318;
+        }
+
+        .success-message {
+          background: #edf8ef;
+          color: #237a3b;
+        }
+
+        .register-message a {
+          color: inherit;
+          font-weight: 800;
+        }
+
+        .register-footer {
+          margin-top: 26px;
+          color: #827a72;
+          text-align: center;
+          font-size: 13px;
+        }
+
+        .register-footer a {
+          color: #9f402d;
+          font-weight: 800;
+          text-decoration: none;
+        }
+
+        .register-footer a:hover {
+          text-decoration: underline;
+        }
+
+        .register-terms {
+          margin: 28px 0 0;
+          color: #aaa198;
+          text-align: center;
+          font-size: 11px;
+        }
+
+        @media (max-width: 500px) {
+          .register-card {
+            padding: 28px 22px;
+          }
+
+          .register-heading h1 {
+            font-size: 23px;
+          }
+        }
+      `}</style>
+
+      <div className="register-card">
+
+        {/* Brand */}
+        <div className="register-brand">
+          <img
+            className="register-logo"
+            src={lifeSyncLogo}
+            alt="LifeSync"
+          />
+        </div>
+
+        {/* Heading */}
+        <div className="register-heading">
+          <p className="register-eyebrow">GET STARTED</p>
+
+          <h1>Create your account</h1>
+
+          <p>
+            Bring your tasks, goals and daily life together
+            in one place.
+          </p>
+        </div>
+
+        {/* Registration Form */}
+        <form onSubmit={handleSubmit} className="register-form">
+
+          <div className="register-field">
+            <label htmlFor="name">Full Name</label>
+
+            <input
+              id="name"
+              type="text"
+              name="name"
+              placeholder="Enter your full name"
+              value={formData.name}
+              onChange={handleChange}
+              autoComplete="name"
+              minLength={2}
+              maxLength={50}
+              required
+            />
+          </div>
+
+          <div className="register-field">
+            <label htmlFor="email">Email Address</label>
+
+            <input
+              id="email"
+              type="email"
+              name="email"
+              placeholder="you@example.com"
+              value={formData.email}
+              onChange={handleChange}
+              autoComplete="email"
+              required
+            />
+          </div>
+
+          <div className="register-field">
+            <label htmlFor="password">Password</label>
+
+            <div className="password-wrapper">
+              <input
+                id="password"
+                type={showPassword ? 'text' : 'password'}
+                name="password"
+                placeholder="Minimum 8 characters"
+                value={formData.password}
+                onChange={handleChange}
+                autoComplete="new-password"
+                minLength={8}
+                required
+              />
+
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
+            </div>
+          </div>
+
+          <div className="register-field">
+            <label htmlFor="confirmPassword">
+              Confirm Password
+            </label>
+
+            <div className="password-wrapper">
+              <input
+                id="confirmPassword"
+                type={showConfirmPassword ? 'text' : 'password'}
+                name="confirmPassword"
+                placeholder="Re-enter your password"
+                value={formData.confirmPassword}
+                onChange={handleChange}
+                autoComplete="new-password"
+                required
+              />
+
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() =>
+                  setShowConfirmPassword(!showConfirmPassword)
+                }
+              >
+                {showConfirmPassword ? 'Hide' : 'Show'}
+              </button>
+            </div>
+          </div>
+
+          {error && (
+            <div className="register-message error-message">
+              {error}
+            </div>
+          )}
+
+          {success && (
+            <div className="register-message success-message">
+              {success}
+              <Link to="/login"> Go to Login</Link>
+            </div>
+          )}
+
+          <button
+            type="submit"
+            className="register-button"
+            disabled={loading}
+          >
+            {loading ? 'Creating Account...' : 'Create Account'}
+          </button>
+
+        </form>
+
+        {/* Login Link */}
+        <div className="register-footer">
+          Already have an account?
+          <Link to="/login"> Sign in</Link>
+        </div>
+
+        <p className="register-terms">
+          Your personal life, organized in one place.
+        </p>
+
+      </div>
+    </div>
+  )
+}
+
+export default Register

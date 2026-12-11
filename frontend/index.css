@@ -1,0 +1,287 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Manrope', sans-serif;
+  background-color: #fcf9f5;
+  color: #292524;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+button {
+  font-family: inherit;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* =====================================
+   LIFESYNC GLOBAL THEME
+===================================== */
+
+:root {
+  color-scheme: light;
+
+  --ls-page: #fcf9f5;
+  --ls-card: #ffffff;
+  --ls-input: #ffffff;
+  --ls-text: #302b28;
+  --ls-muted: #91877f;
+  --ls-border: #eee7df;
+  --ls-icon-bg: #f9eae5;
+  --ls-hover: #fff3ed;
+  --ls-soft: #fcf8f4;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --ls-page: #111827;
+  --ls-card: #1f2937;
+  --ls-input: #273449;
+  --ls-text: #f3f4f6;
+  --ls-muted: #9ca3af;
+  --ls-border: #374151;
+  --ls-icon-bg: #283548;
+  --ls-hover: #2d3748;
+  --ls-soft: #1f2937;
+}
+
+/* Main page backgrounds */
+
+html[data-theme="dark"] body,
+html[data-theme="dark"] #root {
+  background: var(--ls-page) !important;
+  color: var(--ls-text) !important;
+}
+
+html[data-theme="dark"] .main-layout,
+html[data-theme="dark"] .dashboard-page,
+html[data-theme="dark"] .calendar-page,
+html[data-theme="dark"] .settings-page,
+html[data-theme="dark"] .module-page {
+  background: var(--ls-page) !important;
+  color: var(--ls-text) !important;
+}
+
+/* Sidebar and header */
+
+html[data-theme="dark"] .sidebar,
+html[data-theme="dark"] .header,
+html[data-theme="dark"] .main-header {
+  background: var(--ls-card) !important;
+  color: var(--ls-text) !important;
+  border-color: var(--ls-border) !important;
+}
+
+html[data-theme="dark"] .sidebar a,
+html[data-theme="dark"] .sidebar button,
+html[data-theme="dark"] .header button {
+  color: var(--ls-text) !important;
+}
+
+html[data-theme="dark"] .sidebar-brand {
+  color: #f1a08f !important;
+}
+
+html[data-theme="dark"] .sidebar .sidebar-link:hover {
+  background: var(--ls-hover) !important;
+  color: #f1a08f !important;
+}
+
+html[data-theme="dark"] .sidebar .sidebar-link.active {
+  background: #374151 !important;
+  color: #f3f4f6 !important;
+}
+
+/* Cards and panels */
+
+html[data-theme="dark"] .dashboard-card,
+html[data-theme="dark"] .dashboard-panel,
+html[data-theme="dark"] .dashboard-balance,
+html[data-theme="dark"] .calendar-panel,
+html[data-theme="dark"] .calendar-side-panel,
+html[data-theme="dark"] .settings-card,
+html[data-theme="dark"] .settings-sidebar,
+html[data-theme="dark"] .calendar-modal,
+html[data-theme="dark"] .calendar-event-card {
+  background: var(--ls-card) !important;
+  color: var(--ls-text) !important;
+  border-color: var(--ls-border) !important;
+}
+
+/* Calendar */
+
+html[data-theme="dark"] .calendar-day {
+  background: var(--ls-card) !important;
+  color: var(--ls-text) !important;
+  border-color: var(--ls-border) !important;
+}
+
+html[data-theme="dark"] .calendar-day.outside {
+  background: #18212f !important;
+  color: #6b7280 !important;
+}
+
+html[data-theme="dark"] .calendar-day.selected {
+  background: #283548 !important;
+}
+
+html[data-theme="dark"] .calendar-day {
+  border-top-color: var(--ls-border) !important;
+  border-right-color: var(--ls-border) !important;
+}
+
+html[data-theme="dark"] .calendar-day:hover {
+  background: var(--ls-hover) !important;
+}
+
+html[data-theme="dark"] .calendar-day.selected:not(.today) .calendar-day-number {
+  background: #374151 !important;
+  color: #f3f4f6 !important;
+}
+
+html[data-theme="dark"] .calendar-icon-button,
+html[data-theme="dark"] .calendar-secondary {
+  background: var(--ls-input) !important;
+  color: var(--ls-text) !important;
+  border-color: var(--ls-border) !important;
+}
+
+/* Forms */
+
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  background: var(--ls-input) !important;
+  color: var(--ls-text) !important;
+  border-color: var(--ls-border) !important;
+}
+
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: #a99a8f !important;
+}
+
+/* Text */
+
+html[data-theme="dark"] .dashboard-muted,
+html[data-theme="dark"] .settings-muted,
+html[data-theme="dark"] .calendar-muted,
+html[data-theme="dark"] .dashboard-card-description {
+  color: var(--ls-muted) !important;
+}
+
+/* List separators */
+
+html[data-theme="dark"] .dashboard-list-item,
+html[data-theme="dark"] .settings-toggle-row,
+html[data-theme="dark"] .settings-sidebar-divider {
+  border-color: var(--ls-border) !important;
+}
+
+/* Soft backgrounds */
+
+html[data-theme="dark"] .dashboard-stat,
+html[data-theme="dark"] .calendar-stat {
+  background: var(--ls-soft) !important;
+  color: var(--ls-text) !important;
+}
+
+/* Keep buttons readable */
+
+html[data-theme="dark"] .settings-secondary,
+html[data-theme="dark"] .dashboard-refresh {
+  background: var(--ls-card) !important;
+  color: var(--ls-text) !important;
+  border-color: var(--ls-border) !important;
+}
+
+html[data-theme="dark"] .main-content > * {
+  min-height: 100%;
+  background-color: var(--ls-page) !important;
+  color: var(--ls-text) !important;
+}
+
+html[data-theme="dark"] .main-content div[style*="border-radius"],
+html[data-theme="dark"] .main-content .summary-card,
+html[data-theme="dark"] .main-content .dashboard-section,
+html[data-theme="dark"] .main-content .tasks-stat-card,
+html[data-theme="dark"] .main-content .task-form-card,
+html[data-theme="dark"] .main-content .tasks-table-card,
+html[data-theme="dark"] .main-content .module-stat-card,
+html[data-theme="dark"] .main-content .module-table-card {
+  background: var(--ls-card) !important;
+  color: var(--ls-text) !important;
+  border-color: var(--ls-border) !important;
+}
+
+html[data-theme="dark"] .main-content h1,
+html[data-theme="dark"] .main-content h2,
+html[data-theme="dark"] .main-content h3,
+html[data-theme="dark"] .main-content h4,
+html[data-theme="dark"] .main-content p,
+html[data-theme="dark"] .main-content label,
+html[data-theme="dark"] .main-content th,
+html[data-theme="dark"] .main-content td,
+html[data-theme="dark"] .main-content strong,
+html[data-theme="dark"] .main-content span {
+  color: var(--ls-text) !important;
+}
+
+html[data-theme="dark"] .main-content p,
+html[data-theme="dark"] .main-content th,
+html[data-theme="dark"] .main-content td {
+  color: var(--ls-muted) !important;
+}
+
+html[data-theme="dark"] .main-content table,
+html[data-theme="dark"] .main-content thead,
+html[data-theme="dark"] .main-content tbody,
+html[data-theme="dark"] .main-content tr {
+  background: transparent !important;
+}
+
+html[data-theme="dark"] .main-content .task-priority.high,
+html[data-theme="dark"] .main-content .status-label.overdue {
+  background: #522b29 !important;
+  color: #ffaaa1 !important;
+}
+
+html[data-theme="dark"] .main-content .task-priority.medium,
+html[data-theme="dark"] .main-content .status-label.pending,
+html[data-theme="dark"] .main-content .status-label.upcoming,
+html[data-theme="dark"] .main-content .status-label.in-progress {
+  background: #4b3b22 !important;
+  color: #f0c77c !important;
+}
+
+html[data-theme="dark"] .main-content .task-priority.low,
+html[data-theme="dark"] .main-content .status-label.completed,
+html[data-theme="dark"] .main-content .status-label.paid,
+html[data-theme="dark"] .main-content .status-label.available {
+  background: #243f30 !important;
+  color: #9bd3aa !important;
+}
+
+/* Smooth transition */
+
+body,
+.main-layout,
+.main-content,
+.dashboard-page,
+.calendar-page,
+.settings-page {
+  transition: background-color .2s ease, color .2s ease;
+}

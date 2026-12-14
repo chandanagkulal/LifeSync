@@ -124,7 +124,7 @@ function Register() {
         }
 
         .register-logo {
-          width: 150px;
+          width: 120px;
           max-width: 100%;
           height: auto;
           display: block;

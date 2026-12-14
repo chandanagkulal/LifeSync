@@ -315,7 +315,7 @@ function Settings() {
       <style>{`
         .settings-page {
           min-height: 100vh;
-          padding: 30px;
+          padding: 0;
           background: var(--ls-page);
           color: var(--ls-text);
           font-family: Manrope, sans-serif;
@@ -600,7 +600,7 @@ function Settings() {
 
         @media(max-width: 550px) {
           .settings-page {
-            padding: 17px;
+            padding: 0;
           }
 
           .settings-form-grid {

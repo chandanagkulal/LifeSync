@@ -314,7 +314,7 @@ function Expenses() {
   return (
     <div
       style={{
-        padding: '4px',
+        padding: 0,
         color: '#332a25',
         fontFamily: 'inherit',
       }}

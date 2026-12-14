@@ -302,7 +302,7 @@ function Calendar() {
     <div className="calendar-page">
       <style>{`
         .calendar-page {
-          padding: 30px;
+          padding: 0;
           color: #302b28;
           min-height: 100vh;
           background: #fcf9f5;
@@ -594,7 +594,7 @@ function Calendar() {
           .calendar-layout { grid-template-columns: 1fr; }
         }
         @media (max-width: 600px) {
-          .calendar-page { padding: 16px; }
+          .calendar-page { padding: 0; }
           .calendar-panel { padding: 12px; overflow-x: auto; }
           .calendar-grid, .calendar-weekdays { min-width: 490px; }
           .calendar-day { min-height: 75px; }

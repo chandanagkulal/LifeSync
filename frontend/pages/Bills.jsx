@@ -324,7 +324,7 @@ function Bills() {
   return (
     <div
       style={{
-        padding: '28px',
+        padding: 0,
         background: '#FCF9F5',
         minHeight: '100vh',
         color: '#302923',

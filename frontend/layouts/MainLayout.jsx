@@ -1,6 +1,7 @@
 
 import { Outlet } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
+import MainTopBar from '../components/MainTopBar'
 
 function MainLayout() {
   return (
@@ -8,6 +9,7 @@ function MainLayout() {
       <Sidebar />
 
       <main className="main-content">
+        <MainTopBar />
         <Outlet />
       </main>
     </div>

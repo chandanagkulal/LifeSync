@@ -278,7 +278,7 @@ export default function Goals() {
 
   const styles = {
     page: {
-      padding: '30px',
+      padding: '0',
       background: '#fcf9f5',
       minHeight: '100vh',
       maxWidth: '1500px',

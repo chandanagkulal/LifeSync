@@ -14,6 +14,8 @@ const goalRoutes = require('./routes/goalRoutes')
 const analyticsRoutes = require('./routes/analyticsRoutes')
 const calendarRoutes = require('./routes/calendarRoutes')
 const settingsRoutes = require('./routes/settingsRoutes')
+const notificationRoutes = require('./routes/notificationRoutes')
+const { startReminderScheduler } = require('./services/reminderService')
 const app = express()
 
 const requiredEnvironmentVariables = ['MONGO_URI', 'JWT_SECRET']
@@ -51,6 +53,7 @@ app.use('/api/goals', goalRoutes)
 app.use('/api/analytics', analyticsRoutes)
 app.use('/api/calendar', calendarRoutes)
 app.use('/api/settings', settingsRoutes)
+app.use('/api/notifications', notificationRoutes)
 
 app.use((req, res) => {
   res.status(404).json({
@@ -67,6 +70,7 @@ app.use((error, req, res, next) => {
 const startServer = async () => {
   try {
     await connectDB()
+    startReminderScheduler()
 
     const PORT = process.env.PORT || 5000
 

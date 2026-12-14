@@ -1,5 +1,6 @@
 
 const Bill = require('../models/Bill')
+const { createImmediateReminder } = require('../services/reminderService')
 
 // Create bill
 const createBill = async (req, res) => {
@@ -32,6 +33,14 @@ const createBill = async (req, res) => {
       recurrence: recurrence || 'One-time',
       notes: notes || '',
     })
+
+    if (bill.status === 'Pending') {
+      await createImmediateReminder({
+        userId: req.user._id,
+        sourceType: 'bill',
+        record: bill,
+      }).catch((error) => console.error('Immediate bill reminder failed:', error.message))
+    }
 
     res.status(201).json({
       message: 'Bill created successfully',

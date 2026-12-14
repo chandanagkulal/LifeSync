@@ -850,7 +850,7 @@ function Settings() {
               <div>
                 <h2>Notifications</h2>
                 <div className="settings-muted">
-                  Manage your notification preferences.
+                  Manage in-app reminders and email notifications.
                 </div>
               </div>
             </div>
@@ -886,7 +886,7 @@ function Settings() {
               <div>
                 <strong>Reminders</strong>
                 <div className="settings-muted">
-                  Your preference for task and bill reminders.
+                  Reminders for tasks, bills, subscriptions, and calendar events.
                 </div>
               </div>
 

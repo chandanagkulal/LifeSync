@@ -1,5 +1,6 @@
 
 const CalendarEvent = require('../models/CalendarEvent')
+const { createImmediateReminder } = require('../services/reminderService')
 
 // Create event
 const createEvent = async (req, res) => {
@@ -30,6 +31,12 @@ const createEvent = async (req, res) => {
       allDay,
       color,
     })
+
+    await createImmediateReminder({
+      userId: req.user._id,
+      sourceType: 'calendar',
+      record: event,
+    }).catch((error) => console.error('Immediate calendar reminder failed:', error.message))
 
     res.status(201).json({
       message: 'Event created successfully',

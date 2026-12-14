@@ -1,6 +1,11 @@
 
+import { useEffect, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import {
+  apiRequest,
+  NOTIFICATIONS_UPDATED_EVENT,
+} from '../services/api'
 import lifeSyncLogo from '../assets/logo_lifesync.png'
 import {
   LayoutDashboard,
@@ -11,6 +16,7 @@ import {
   Repeat,
   Target,
   ChartNoAxesCombined,
+  Bell,
   Settings,
   LogOut,
 } from 'lucide-react'
@@ -24,12 +30,37 @@ const menuItems = [
   { name: 'Subscriptions', path: '/subscriptions', icon: Repeat },
   { name: 'Goals', path: '/goals', icon: Target },
   { name: 'Analytics', path: '/analytics', icon: ChartNoAxesCombined },
+  { name: 'Notifications', path: '/notifications', icon: Bell },
   { name: 'Settings', path: '/settings', icon: Settings },
 ]
 
 function Sidebar() {
   const navigate = useNavigate()
   const { logout } = useAuth()
+  const [unreadCount, setUnreadCount] = useState(0)
+
+  useEffect(() => {
+    let active = true
+
+    const loadUnreadCount = async () => {
+      try {
+        const data = await apiRequest('/api/notifications/unread-count')
+        if (active) setUnreadCount(data.unreadCount)
+      } catch (error) {
+        console.error('Unable to load unread notification count:', error)
+      }
+    }
+
+    loadUnreadCount()
+    const intervalId = window.setInterval(loadUnreadCount, 60000)
+    window.addEventListener(NOTIFICATIONS_UPDATED_EVENT, loadUnreadCount)
+
+    return () => {
+      active = false
+      window.clearInterval(intervalId)
+      window.removeEventListener(NOTIFICATIONS_UPDATED_EVENT, loadUnreadCount)
+    }
+  }, [])
 
   const handleLogout = () => {
     logout()
@@ -60,6 +91,14 @@ function Sidebar() {
             >
               <Icon size={20} />
               <span>{item.name}</span>
+              {item.path === '/notifications' && unreadCount > 0 && (
+                <span
+                  className="sidebar-notification-count"
+                  aria-label={`${unreadCount} unread notifications`}
+                >
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </span>
+              )}
             </NavLink>
           )
         })}

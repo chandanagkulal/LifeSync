@@ -70,7 +70,7 @@ function Register() {
         formData.password
       )
 
-      setSuccess('Account created successfully! You can now log in.')
+      setSuccess('Account created. Check your inbox and verify your email before logging in.')
 
       setFormData({
         name: '',

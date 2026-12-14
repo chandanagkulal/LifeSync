@@ -1,7 +1,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { Plus, Pencil, Trash2, Check, X } from 'lucide-react'
-import { API_URL as SERVER_URL } from '../services/api'
+import { API_URL as SERVER_URL, NOTIFICATIONS_UPDATED_EVENT } from '../services/api'
 
 const API_URL = `${SERVER_URL}/api/tasks`
 
@@ -138,6 +138,8 @@ function Tasks() {
           title: formData.title.trim(),
         }),
       })
+
+      if (!isEditing) window.dispatchEvent(new Event(NOTIFICATIONS_UPDATED_EVENT))
 
       resetForm()
       await fetchTasks()

@@ -1,5 +1,6 @@
 
 const Task = require('../models/Task')
+const { createImmediateReminder } = require('../services/reminderService')
 
 // Create a new task
 const createTask = async (req, res) => {
@@ -19,6 +20,12 @@ const createTask = async (req, res) => {
       dueDate,
       priority,
     })
+
+    await createImmediateReminder({
+      userId: req.user._id,
+      sourceType: 'task',
+      record: task,
+    }).catch((error) => console.error('Immediate task reminder failed:', error.message))
 
     res.status(201).json({
       message: 'Task created successfully',

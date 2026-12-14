@@ -1,5 +1,6 @@
 
 const Subscription = require('../models/Subscription')
+const { createImmediateReminder } = require('../services/reminderService')
 
 // Convert recurring payments into monthly spending
 const getMonthlyAmount = (amount, billingCycle) => {
@@ -46,6 +47,14 @@ const createSubscription = async (req, res) => {
       paymentMethod,
       notes,
     })
+
+    if (subscription.status === 'Active') {
+      await createImmediateReminder({
+        userId: req.user._id,
+        sourceType: 'subscription',
+        record: subscription,
+      }).catch((error) => console.error('Immediate subscription reminder failed:', error.message))
+    }
 
     res.status(201).json({
       message: 'Subscription created successfully',

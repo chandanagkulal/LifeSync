@@ -5,6 +5,7 @@ const router = express.Router()
 const {
   registerUser,
   loginUser,
+  verifyEmail,
 } = require('../controllers/authController')
 
 // Registration route
@@ -12,6 +13,7 @@ router.post('/register', registerUser)
 
 // Login route
 router.post('/login', loginUser)
+router.post('/verify-email', verifyEmail)
 
 // Protected test route
 router.get('/profile', protect, (req, res) => {

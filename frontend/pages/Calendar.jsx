@@ -9,7 +9,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { API_URL as SERVER_URL } from '../services/api'
+import { API_URL as SERVER_URL, NOTIFICATIONS_UPDATED_EVENT } from '../services/api'
 
 const API_URL = `${SERVER_URL}/api/calendar`
 
@@ -251,6 +251,8 @@ function Calendar() {
         method: editingId ? 'PUT' : 'POST',
         body: JSON.stringify(payload),
       })
+
+      if (!editingId) window.dispatchEvent(new Event(NOTIFICATIONS_UPDATED_EVENT))
 
       if (editingId) {
         setEvents((previous) =>

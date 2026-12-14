@@ -13,7 +13,7 @@ import {
   TrendingUp,
   AlertCircle,
 } from 'lucide-react'
-import { API_URL as SERVER_URL } from '../services/api'
+import { API_URL as SERVER_URL, NOTIFICATIONS_UPDATED_EVENT } from '../services/api'
 
 const API_URL = `${SERVER_URL}/api/subscriptions`
 
@@ -192,6 +192,7 @@ export default function Subscriptions() {
           method: 'POST',
           body: JSON.stringify(payload),
         })
+        window.dispatchEvent(new Event(NOTIFICATIONS_UPDATED_EVENT))
       }
 
       closeForm()

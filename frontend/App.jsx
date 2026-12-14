@@ -12,9 +12,11 @@ import Bills from './pages/Bills'
 import Subscriptions from './pages/Subscriptions'
 import Goals from './pages/Goals'
 import Analytics from './pages/Analytics'
+import Notifications from './pages/Notifications'
 import Settings from './pages/Settings'
 
 import Register from './pages/Register'
+import VerifyEmail from './pages/VerifyEmail'
 import Login from './pages/Login'
 
 import './App.css'
@@ -24,6 +26,7 @@ function App() {
     <Routes>
       {/* Authentication pages - accessible without login */}
       <Route path="/register" element={<Register />} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="/login" element={<Login />} />
 
       {/* Protected application pages */}
@@ -38,6 +41,7 @@ function App() {
           <Route path="/subscriptions" element={<Subscriptions />} />
           <Route path="/goals" element={<Goals />} />
           <Route path="/analytics" element={<Analytics />} />
+          <Route path="/notifications" element={<Notifications />} />
           <Route path="/settings" element={<Settings />} />
         </Route>
       </Route>

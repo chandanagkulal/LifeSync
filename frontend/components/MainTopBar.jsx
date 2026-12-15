@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Bell, LogOut, RefreshCw } from 'lucide-react'
+import { Bell, LogOut, Menu, RefreshCw, ShieldCheck, X } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import {
   apiRequest,
   NOTIFICATIONS_UPDATED_EVENT,
 } from '../services/api'
 
-function MainTopBar() {
+function MainTopBar({ onMenuToggle = () => {}, menuOpen = false }) {
   const navigate = useNavigate()
   const { user, logout } = useAuth()
   const [unreadCount, setUnreadCount] = useState(0)
@@ -49,6 +49,16 @@ function MainTopBar() {
     <div className="main-topbar">
       <div className="main-topbar-actions">
         <button
+          className="main-topbar-button main-topbar-menu"
+          type="button"
+          onClick={onMenuToggle}
+          aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-expanded={menuOpen}
+          aria-controls="primary-navigation"
+        >
+          {menuOpen ? <X size={21} /> : <Menu size={21} />}
+        </button>
+        <button
           className="main-topbar-button main-topbar-refresh"
           type="button"
           onClick={() => window.location.reload()}
@@ -70,6 +80,17 @@ function MainTopBar() {
             </span>
           )}
         </Link>
+        {user?.role === 'admin' && (
+          <Link
+            className="main-topbar-button main-topbar-admin"
+            to="/admin"
+            title="Return to Admin Panel"
+            aria-label="Return to Admin Panel"
+          >
+            <ShieldCheck size={17} />
+            <span>Admin Panel</span>
+          </Link>
+        )}
         <Link
           className="main-topbar-profile"
           to="/settings"

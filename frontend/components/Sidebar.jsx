@@ -19,6 +19,7 @@ import {
   Bell,
   Settings,
   LogOut,
+  ShieldCheck,
 } from 'lucide-react'
 
 const menuItems = [
@@ -34,9 +35,9 @@ const menuItems = [
   { name: 'Settings', path: '/settings', icon: Settings },
 ]
 
-function Sidebar() {
+function Sidebar({ isOpen = false, onClose = () => {} }) {
   const navigate = useNavigate()
-  const { logout } = useAuth()
+  const { logout, user } = useAuth()
   const [unreadCount, setUnreadCount] = useState(0)
 
   useEffect(() => {
@@ -63,12 +64,17 @@ function Sidebar() {
   }, [])
 
   const handleLogout = () => {
+    onClose()
     logout()
     navigate('/login', { replace: true })
   }
 
+  const visibleMenuItems = user?.role === 'admin'
+    ? [...menuItems, { name: 'Return to Admin Panel', path: '/admin', icon: ShieldCheck }]
+    : menuItems
+
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar${isOpen ? ' is-open' : ''}`}>
       <div className="sidebar-brand">
         <img
           className="sidebar-logo"
@@ -77,14 +83,17 @@ function Sidebar() {
         />
       </div>
 
-      <nav className="sidebar-menu">
-        {menuItems.map((item) => {
+      <nav className="sidebar-menu" id="primary-navigation" aria-label="Main navigation">
+        {visibleMenuItems.map((item) => {
           const Icon = item.icon
 
           return (
             <NavLink
               key={item.name}
               to={item.path}
+              title={item.name}
+              aria-label={item.name}
+              onClick={onClose}
               className={({ isActive }) =>
                 isActive ? 'sidebar-link active' : 'sidebar-link'
               }

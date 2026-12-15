@@ -11,7 +11,7 @@ import {
   RefreshCw,
   AlertCircle,
 } from 'lucide-react'
-import { API_URL as SERVER_URL } from '../services/api'
+import { API_URL as SERVER_URL, FINANCE_UPDATED_EVENT } from '../services/api'
 
 const API_URL = `${SERVER_URL}/api/analytics`
 
@@ -66,6 +66,8 @@ export default function Analytics() {
 
   useEffect(() => {
     fetchAnalytics()
+    window.addEventListener(FINANCE_UPDATED_EVENT, fetchAnalytics)
+    return () => window.removeEventListener(FINANCE_UPDATED_EVENT, fetchAnalytics)
   }, [fetchAnalytics])
 
   const styles = {
@@ -107,7 +109,7 @@ export default function Analytics() {
       alignItems: 'center',
       gap: '8px',
       padding: '11px 15px',
-      background: '#9f402d',
+      background: 'var(--ls-accent)',
       color: '#fff',
       border: 'none',
       borderRadius: '9px',
@@ -278,6 +280,17 @@ export default function Analytics() {
     ...finances.expenseCategories.map((item) => item.amount)
   )
 
+  const maxMonthlySavings = Math.max(1, ...finances.monthlyTrend.map((item) => Math.abs(item.savings || 0)))
+  const pieColors = ['#9f402d', '#3d8b65', '#3e78b5', '#c7832b', '#8061ad', '#c34e42', '#4f8791', '#8a7769']
+  let pieCursor = 0
+  const expensePieGradient = finances.expenseCategories.length
+    ? `conic-gradient(${finances.expenseCategories.map((item, index) => {
+      const start = pieCursor
+      pieCursor += (Number(item.amount) / Math.max(1, finances.expenseCategories.reduce((sum, category) => sum + Number(category.amount || 0), 0))) * 100
+      return `${pieColors[index % pieColors.length]} ${start}% ${pieCursor}%`
+    }).join(', ')})`
+    : 'conic-gradient(#eee7df 0% 100%)'
+
   const taskItems = [
     {
       label: 'Completed',
@@ -292,7 +305,7 @@ export default function Analytics() {
     {
       label: 'Pending',
       value: tasks.pending,
-      color: '#9f402d',
+      color: 'var(--ls-accent)',
     },
   ]
 
@@ -313,8 +326,12 @@ export default function Analytics() {
       label: 'Available Balance',
       value: formatCurrency(finances.balance),
       description: 'Income minus expenses',
-      icon: <Wallet size={20} color="#9f402d" />,
+      icon: <Wallet size={20} color="var(--ls-accent)" />,
     },
+    { label: 'Monthly Income', value: formatCurrency(finances.monthlyIncome), description: 'Income recorded this month', icon: <TrendingUp size={20} color="#39834d" /> },
+    { label: 'Monthly Expenses', value: formatCurrency(finances.monthlyExpenses), description: 'Expenses recorded this month', icon: <TrendingDown size={20} color="#b33b30" /> },
+    { label: 'Monthly Savings', value: formatCurrency(finances.monthlySavings), description: 'Monthly income minus expenses', icon: <Wallet size={20} color="var(--ls-accent)" /> },
+    { label: 'Savings Percentage', value: `${Number(finances.savingsPercentage || 0).toFixed(1)}%`, description: 'Savings as a share of income', icon: <TrendingUp size={20} color="#39834d" /> },
   ]
 
   return (
@@ -328,14 +345,6 @@ export default function Analytics() {
           </p>
         </div>
 
-        <button
-          style={styles.refreshButton}
-          onClick={fetchAnalytics}
-          disabled={loading}
-        >
-          <RefreshCw size={15} />
-          {loading ? 'Refreshing...' : 'Refresh Reports'}
-        </button>
       </div>
 
       {error && (
@@ -512,7 +521,7 @@ export default function Analytics() {
               padding: '13px',
               borderRadius: '12px',
             }}>
-              <CheckCircle size={25} color="#9f402d" />
+              <CheckCircle size={25} color="var(--ls-accent)" />
             </div>
           </div>
 
@@ -520,7 +529,7 @@ export default function Analytics() {
             <div style={{
               height: '100%',
               width: `${tasks.completionRate}%`,
-              background: '#9f402d',
+              background: 'var(--ls-accent)',
               borderRadius: '20px',
             }} />
           </div>
@@ -565,7 +574,23 @@ export default function Analytics() {
               No expense categories available yet.
             </div>
           ) : (
-            finances.expenseCategories.map((item) => (
+            <>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '20px', marginBottom: '20px', flexWrap: 'wrap' }}>
+              <div role="img" aria-label="Expense breakdown pie chart" style={{ width: '150px', height: '150px', flex: '0 0 150px', borderRadius: '50%', background: expensePieGradient, position: 'relative' }}>
+                <div style={{ position: 'absolute', inset: '31px', borderRadius: '50%', background: 'var(--ls-card)', display: 'grid', placeItems: 'center', textAlign: 'center' }}>
+                  <span style={{ color: 'var(--ls-muted)', fontSize: '10px' }}>Total expenses<strong style={{ display: 'block', color: 'var(--ls-text)', fontSize: '12px' }}>{formatCurrency(finances.totalExpenses)}</strong></span>
+                </div>
+              </div>
+              <div style={{ display: 'grid', gap: '8px', flex: 1, minWidth: '150px' }}>
+                {finances.expenseCategories.map((item, index) => (
+                  <div key={item.category} style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', fontSize: '11px' }}>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '7px' }}><i style={{ width: '9px', height: '9px', borderRadius: '3px', background: pieColors[index % pieColors.length] }} />{item.category}</span>
+                    <strong>{formatCurrency(item.amount)}</strong>
+                  </div>
+                ))}
+              </div>
+            </div>
+            {finances.expenseCategories.map((item) => (
               <div key={item.category} style={{ marginBottom: '17px' }}>
                 <div style={{
                   display: 'flex',
@@ -582,12 +607,13 @@ export default function Analytics() {
                   <div style={{
                     height: '100%',
                     width: `${(item.amount / maxCategoryAmount) * 100}%`,
-                    background: '#9f402d',
+                    background: 'var(--ls-accent)',
                     borderRadius: '20px',
                   }} />
                 </div>
               </div>
-            ))
+            ))}
+            </>
           )}
         </div>
 
@@ -605,7 +631,7 @@ export default function Analytics() {
               background: '#f8eee9',
               borderRadius: '11px',
             }}>
-              <Receipt size={23} color="#9f402d" />
+              <Receipt size={23} color="var(--ls-accent)" />
             </div>
 
             <div>
@@ -640,6 +666,33 @@ export default function Analytics() {
         </div>
       </div>
 
+      <div style={styles.sectionGrid}>
+        <div style={styles.card}>
+          <h2 style={styles.cardTitle}>Monthly Savings Trend</h2>
+          {finances.monthlyTrend.every((item) => !item.savings) ? (
+            <div style={styles.empty}>Add income and expenses to see your savings trend.</div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${finances.monthlyTrend.length}, minmax(0, 1fr))`, gap: '12px', height: '190px', alignItems: 'end', paddingTop: '12px' }}>
+              {finances.monthlyTrend.map((item) => (
+                <div key={item.monthKey} title={`${item.month}: ${formatCurrency(item.savings)}`} style={{ display: 'flex', height: '100%', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                  <div style={{ width: '100%', flex: 1, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+                    <div style={{ width: 'min(34px, 70%)', height: `${Math.max(3, (Math.abs(item.savings || 0) / maxMonthlySavings) * 100)}%`, minHeight: 3, borderRadius: '7px 7px 2px 2px', background: item.savings >= 0 ? '#39834d' : '#b33b30' }} />
+                  </div>
+                  <span style={{ color: '#82766f', fontSize: '10px' }}>{item.month}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        <div style={styles.card}>
+          <h2 style={styles.cardTitle}>This Month at a Glance</h2>
+          <div style={styles.summaryRow}><span>Income</span><strong style={{ color: '#39834d' }}>{formatCurrency(finances.monthlyIncome)}</strong></div>
+          <div style={styles.summaryRow}><span>Expenses</span><strong style={{ color: '#b33b30' }}>{formatCurrency(finances.monthlyExpenses)}</strong></div>
+          <div style={styles.summaryRow}><span>Savings</span><strong style={{ color: finances.monthlySavings >= 0 ? '#39834d' : '#b33b30' }}>{formatCurrency(finances.monthlySavings)}</strong></div>
+          <div style={styles.summaryRow}><span>Savings rate</span><strong>{Number(finances.savingsPercentage || 0).toFixed(1)}%</strong></div>
+        </div>
+      </div>
+
       {/* Goals and subscriptions */}
       <div style={styles.sectionGrid}>
         <div style={styles.card}>
@@ -656,7 +709,7 @@ export default function Analytics() {
               background: '#f8eee9',
               borderRadius: '11px',
             }}>
-              <Target size={23} color="#9f402d" />
+              <Target size={23} color="var(--ls-accent)" />
             </div>
 
             <div>
@@ -674,7 +727,7 @@ export default function Analytics() {
             <div style={{
               height: '100%',
               width: `${goals.averageProgress}%`,
-              background: '#9f402d',
+              background: 'var(--ls-accent)',
               borderRadius: '20px',
             }} />
           </div>
@@ -706,7 +759,7 @@ export default function Analytics() {
               background: '#f8eee9',
               borderRadius: '11px',
             }}>
-              <CreditCard size={23} color="#9f402d" />
+              <CreditCard size={23} color="var(--ls-accent)" />
             </div>
 
             <div>

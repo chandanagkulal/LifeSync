@@ -4,6 +4,7 @@ const Expense = require('../models/Expense')
 const Bill = require('../models/Bill')
 const Subscription = require('../models/Subscription')
 const Goal = require('../models/Goal')
+const { calculateFinanceSummary, buildMonthlyTrend } = require('../utils/finance')
 
 // @desc   Get analytics for the logged-in user
 // @route  GET /api/analytics
@@ -44,15 +45,8 @@ const getAnalytics = async (req, res) => {
       : 0
 
     // EXPENSE ANALYTICS
-    const totalIncome = expenses
-      .filter((item) => item.type === 'Income')
-      .reduce((sum, item) => sum + Number(item.amount || 0), 0)
-
-    const totalExpenses = expenses
-      .filter((item) => item.type === 'Expense')
-      .reduce((sum, item) => sum + Number(item.amount || 0), 0)
-
-    const balance = totalIncome - totalExpenses
+    const financeSummary = calculateFinanceSummary(expenses)
+    const { totalIncome, totalExpenses, balance } = financeSummary
 
     // EXPENSE CATEGORY BREAKDOWN
     const categoryTotals = {}
@@ -133,49 +127,7 @@ const getAnalytics = async (req, res) => {
         )
       : 0
 
-    // SIX-MONTH INCOME AND EXPENSE TREND
-    const monthlyTrend = []
-
-    const now = new Date()
-
-    for (let offset = 5; offset >= 0; offset--) {
-      const date = new Date(
-        Date.UTC(
-          now.getUTCFullYear(),
-          now.getUTCMonth() - offset,
-          1
-        )
-      )
-
-      const year = date.getUTCFullYear()
-      const month = date.getUTCMonth()
-
-      const monthExpenses = expenses.filter((item) => {
-        const itemDate = new Date(item.date)
-
-        return (
-          itemDate.getUTCFullYear() === year &&
-          itemDate.getUTCMonth() === month
-        )
-      })
-
-      const income = monthExpenses
-        .filter((item) => item.type === 'Income')
-        .reduce((sum, item) => sum + Number(item.amount || 0), 0)
-
-      const expense = monthExpenses
-        .filter((item) => item.type === 'Expense')
-        .reduce((sum, item) => sum + Number(item.amount || 0), 0)
-
-      monthlyTrend.push({
-        month: date.toLocaleDateString('en-IN', {
-          month: 'short',
-          timeZone: 'UTC',
-        }),
-        income,
-        expenses: expense,
-      })
-    }
+    const monthlyTrend = buildMonthlyTrend(expenses)
 
     res.status(200).json({
       message: 'Analytics retrieved successfully',
@@ -192,8 +144,15 @@ const getAnalytics = async (req, res) => {
         totalIncome,
         totalExpenses,
         balance,
+        monthlyIncome: financeSummary.monthlyIncome,
+        monthlyExpenses: financeSummary.monthlyExpenses,
+        monthlySavings: financeSummary.monthlySavings,
+        savingsPercentage: financeSummary.savingsPercentage,
         expenseCategories,
         monthlyTrend,
+        incomeTrend: monthlyTrend.map(({ month, monthKey, income }) => ({ month, monthKey, amount: income })),
+        expenseTrend: monthlyTrend.map(({ month, monthKey, expenses: amount }) => ({ month, monthKey, amount })),
+        savingsTrend: monthlyTrend.map(({ month, monthKey, savings }) => ({ month, monthKey, amount: savings })),
       },
 
       bills: {

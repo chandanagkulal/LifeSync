@@ -160,11 +160,20 @@ const loginUser = async (req, res) => {
       })
     }
 
+    if (!user.isActive) {
+      return res.status(403).json({
+        message: 'This account has been deactivated. Contact an administrator.',
+      })
+    }
+
     if (!user.emailVerified) {
       return res.status(403).json({
         message: 'Please verify your email address before logging in.',
       })
     }
+
+    user.lastLoginAt = new Date()
+    await user.save()
 
     // Generate JWT token
     const token = jwt.sign(
@@ -180,6 +189,8 @@ const loginUser = async (req, res) => {
         id: user._id,
         name: user.name,
         email: user.email,
+        role: user.role,
+        preferences: user.preferences,
       },
     })
   } catch (error) {

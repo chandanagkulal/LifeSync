@@ -35,7 +35,7 @@ function VerifyEmail() {
       <section style={{ maxWidth: 460, width: '100%', padding: 36, border: '1px solid #eee7df', borderRadius: 16, background: '#fff', textAlign: 'center' }}>
         <h1 style={{ color: '#302923' }}>Email verification</h1>
         <p role="status" style={{ color: error ? '#b42318' : '#827a72', lineHeight: 1.6 }}>{message}</p>
-        {!error && message.startsWith('Email verified') && <Link to="/login" style={{ color: '#9f402d', fontWeight: 700 }}>Go to login</Link>}
+        {!error && message.startsWith('Email verified') && <Link to="/login" style={{ color: 'var(--ls-accent)', fontWeight: 700 }}>Go to login</Link>}
       </section>
     </main>
   )

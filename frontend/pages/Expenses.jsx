@@ -9,28 +9,22 @@ import {
   TrendingDown,
   Wallet,
 } from 'lucide-react'
-import { API_URL as SERVER_URL } from '../services/api'
+import { API_URL as SERVER_URL, FINANCE_UPDATED_EVENT } from '../services/api'
+import ViewModeToggle from '../components/ViewModeToggle'
 
 const API_URL = `${SERVER_URL}/api/expenses`
 
 const expenseCategories = [
+  'Food & Groceries', 'Transport', 'Shopping', 'Health', 'Education',
+  'Entertainment', 'Bills', 'Other',
+  // Keep legacy category values selectable for old records.
   'Food',
-  'Transport',
-  'Shopping',
-  'Bills',
-  'Health',
-  'Education',
-  'Entertainment',
-  'Other',
 ]
 
 const incomeCategories = [
-  'Salary',
-  'Freelance',
-  'Business',
-  'Investment',
-  'Gift',
-  'Other',
+  'Salary', 'Freelancing', 'Business', 'Part-time Work', 'Investments', 'Gifts', 'Other Income',
+  // Keep legacy category values selectable for old records.
+  'Freelance', 'Investment', 'Gift', 'Other',
 ]
 
 function todayLocalDate() {
@@ -88,11 +82,21 @@ function Expenses() {
     totalIncome: 0,
     totalExpenses: 0,
     balance: 0,
+    monthlyIncome: 0,
+    monthlyExpenses: 0,
+    monthlySavings: 0,
+    savingsPercentage: 0,
   })
 
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [filter, setFilter] = useState('All')
+  const [viewMode, setViewMode] = useState('cards')
+  const [search, setSearch] = useState('')
+  const [categoryFilter, setCategoryFilter] = useState('All')
+  const [startDateFilter, setStartDateFilter] = useState('')
+  const [endDateFilter, setEndDateFilter] = useState('')
+  const [sortOrder, setSortOrder] = useState('newest')
 
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -102,7 +106,7 @@ function Expenses() {
     type: 'Expense',
     title: '',
     amount: '',
-    category: 'Food',
+    category: 'Food & Groceries',
     date: todayLocalDate(),
     paymentMethod: 'UPI',
     notes: '',
@@ -122,6 +126,10 @@ function Expenses() {
           totalIncome: 0,
           totalExpenses: 0,
           balance: 0,
+          monthlyIncome: 0,
+          monthlyExpenses: 0,
+          monthlySavings: 0,
+          savingsPercentage: 0,
         }
       )
     } catch (error) {
@@ -147,7 +155,7 @@ function Expenses() {
 
       if (name === 'type') {
         updatedData.category =
-          value === 'Income' ? 'Salary' : 'Food'
+          value === 'Income' ? 'Salary' : 'Food & Groceries'
       }
 
       return updatedData
@@ -160,7 +168,7 @@ function Expenses() {
       type: 'Expense',
       title: '',
       amount: '',
-      category: 'Food',
+      category: 'Food & Groceries',
       date: todayLocalDate(),
       paymentMethod: 'UPI',
       notes: '',
@@ -211,6 +219,7 @@ function Expenses() {
       })
 
       resetForm()
+      window.dispatchEvent(new Event(FINANCE_UPDATED_EVENT))
       await fetchTransactions()
     } catch (error) {
       setError(error.message)
@@ -252,6 +261,7 @@ function Expenses() {
         method: 'DELETE',
       })
 
+      window.dispatchEvent(new Event(FINANCE_UPDATED_EVENT))
       await fetchTransactions()
     } catch (error) {
       setError(error.message)
@@ -259,11 +269,46 @@ function Expenses() {
   }
 
   const filteredTransactions =
-    filter === 'All'
-      ? transactions
-      : transactions.filter(
-          (transaction) => transaction.type === filter
-        )
+    transactions
+      .filter((transaction) => {
+        const matchesType = filter === 'All' || transaction.type === filter
+        const query = search.trim().toLowerCase()
+        const matchesSearch = !query || [transaction.title, transaction.category, transaction.notes]
+          .some((value) => String(value || '').toLowerCase().includes(query))
+        const matchesCategory = categoryFilter === 'All' || transaction.category === categoryFilter
+        const transactionDate = formatDate(transaction.date)
+        const matchesStart = !startDateFilter || transactionDate >= startDateFilter
+        const matchesEnd = !endDateFilter || transactionDate <= endDateFilter
+        return matchesType && matchesSearch && matchesCategory && matchesStart && matchesEnd
+      })
+      .sort((a, b) => {
+        const dateDifference = new Date(a.date) - new Date(b.date)
+        return sortOrder === 'oldest' ? dateDifference : -dateDifference
+      })
+
+  const transactionCategories = Array.from(new Set(transactions.map((item) => item.category))).sort()
+
+  const monthlyTrend = Array.from({ length: 6 }, (_, index) => {
+    const offset = 5 - index
+    const date = new Date(new Date().getFullYear(), new Date().getMonth() - offset, 1)
+    const monthTransactions = transactions.filter((transaction) => {
+      const day = formatDate(transaction.date)
+      const transactionDate = new Date(`${day}T12:00:00`)
+      return transactionDate.getFullYear() === date.getFullYear() && transactionDate.getMonth() === date.getMonth()
+    })
+    const income = monthTransactions.filter((item) => item.type === 'Income').reduce((sum, item) => sum + Number(item.amount || 0), 0)
+    const expenses = monthTransactions.filter((item) => item.type === 'Expense').reduce((sum, item) => sum + Number(item.amount || 0), 0)
+    return {
+      key: `${date.getFullYear()}-${date.getMonth()}`,
+      label: date.toLocaleDateString('en-IN', { month: 'short' }),
+      income,
+      expenses,
+      savings: income - expenses,
+    }
+  })
+  const maxMonthlySavings = Math.max(1, ...monthlyTrend.map((item) => Math.abs(item.savings)))
+  const incomeExpenseTotal = Number(summary.totalIncome || 0) + Number(summary.totalExpenses || 0)
+  const incomePieAngle = incomeExpenseTotal ? (Number(summary.totalIncome || 0) / incomeExpenseTotal) * 360 : 0
 
   const categories =
     formData.type === 'Income'
@@ -304,7 +349,7 @@ function Expenses() {
     padding: '11px 17px',
     border: 'none',
     borderRadius: '7px',
-    background: '#9f402d',
+    background: 'var(--ls-accent)',
     color: '#fff',
     fontWeight: 600,
     cursor: 'pointer',
@@ -312,7 +357,7 @@ function Expenses() {
   }
 
   return (
-    <div
+    <div className="finance-page"
       style={{
         padding: 0,
         color: '#332a25',
@@ -332,10 +377,10 @@ function Expenses() {
       >
         <div>
           <h1 style={{ margin: '0 0 7px', fontSize: '27px' }}>
-            Expenses
+            Personal Finance
           </h1>
           <p style={{ margin: 0, color: '#81766e', fontSize: '14px' }}>
-            Manage your income and expenses in one place.
+            Track income, expenses, and savings in one place.
           </p>
         </div>
 
@@ -356,7 +401,7 @@ function Expenses() {
           style={{
             background: '#fff0ed',
             border: '1px solid #f2c9c0',
-            color: '#9f402d',
+            color: 'var(--ls-accent)',
             padding: '12px 15px',
             borderRadius: '8px',
             marginBottom: '20px',
@@ -366,51 +411,100 @@ function Expenses() {
         </div>
       )}
 
-      {/* Summary cards */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
-          gap: '16px',
-          marginBottom: '25px',
-        }}
-      >
-        <div style={cardStyle}>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: '#81766e', fontSize: '14px' }}>
-              Total Income
-            </span>
-            <TrendingUp color="#26845b" size={21} />
-          </div>
-          <h2 style={{ color: '#26845b', margin: '15px 0 0' }}>
-            {formatCurrency(summary.totalIncome)}
-          </h2>
+      <section className="finance-summary-section">
+        <div className="finance-summary-heading">
+          <div><span>YOUR FINANCES</span><h2>All-time totals</h2></div>
+          <p>Since you started tracking in LifeSync</p>
         </div>
+        <div className="finance-summary-grid finance-summary-lifetime">
+          <article className="finance-summary-card finance-income-card">
+            <div className="finance-summary-label"><span>Total Income</span><i><TrendingUp size={19} /></i></div>
+            <strong>{formatCurrency(summary.totalIncome)}</strong>
+            <small>All recorded income</small>
+          </article>
+          <article className="finance-summary-card finance-expense-card">
+            <div className="finance-summary-label"><span>Total Expenses</span><i><TrendingDown size={19} /></i></div>
+            <strong>{formatCurrency(summary.totalExpenses)}</strong>
+            <small>All recorded expenses</small>
+          </article>
+          <article className="finance-summary-card finance-balance-card">
+            <div className="finance-summary-label"><span>Remaining Balance</span><i><Wallet size={19} /></i></div>
+            <strong>{formatCurrency(summary.balance)}</strong>
+            <small>Total income minus expenses</small>
+          </article>
+        </div>
+      </section>
 
-        <div style={cardStyle}>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: '#81766e', fontSize: '14px' }}>
-              Total Expenses
-            </span>
-            <TrendingDown color="#c44d40" size={21} />
-          </div>
-          <h2 style={{ color: '#c44d40', margin: '15px 0 0' }}>
-            {formatCurrency(summary.totalExpenses)}
-          </h2>
+      <section className="finance-summary-section finance-month-section">
+        <div className="finance-summary-heading">
+          <div><span>MONTHLY BREAKDOWN</span><h2>This month</h2></div>
+          <p>{new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</p>
         </div>
+        <div className="finance-summary-grid finance-summary-monthly">
+          <article className="finance-summary-card finance-income-card">
+            <div className="finance-summary-label"><span>Monthly Income</span><i><TrendingUp size={19} /></i></div>
+            <strong>{formatCurrency(summary.monthlyIncome)}</strong>
+            <small>Income received this month</small>
+          </article>
+          <article className="finance-summary-card finance-expense-card">
+            <div className="finance-summary-label"><span>Monthly Expenses</span><i><TrendingDown size={19} /></i></div>
+            <strong>{formatCurrency(summary.monthlyExpenses)}</strong>
+            <small>Spending this month</small>
+          </article>
+          <article className={`finance-summary-card ${summary.monthlySavings >= 0 ? 'finance-savings-card' : 'finance-expense-card'}`}>
+            <div className="finance-summary-label"><span>Monthly Savings</span><i><Wallet size={19} /></i></div>
+            <strong>{formatCurrency(summary.monthlySavings)}</strong>
+            <small>Income minus expenses this month</small>
+          </article>
+          <article className="finance-summary-card finance-rate-card">
+            <div className="finance-summary-label"><span>Savings Percentage</span><i><TrendingUp size={19} /></i></div>
+            <strong>{Number(summary.savingsPercentage || 0).toFixed(1)}%</strong>
+            <small>Of this month’s income saved</small>
+          </article>
+        </div>
+      </section>
 
-        <div style={cardStyle}>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: '#81766e', fontSize: '14px' }}>
-              Available Balance
-            </span>
-            <Wallet color="#9f402d" size={21} />
+      <section className="finance-chart-grid" aria-label="Financial charts">
+        <article className="finance-chart-card">
+          <div className="finance-chart-heading">
+            <div><span>ALL RECORDED</span><h2>Income vs expenses</h2></div>
           </div>
-          <h2 style={{ color: '#9f402d', margin: '15px 0 0' }}>
-            {formatCurrency(summary.balance)}
-          </h2>
-        </div>
-      </div>
+          {!incomeExpenseTotal ? (
+            <div className="finance-chart-empty">Your income and expense chart will appear after you add transactions.</div>
+          ) : (
+            <div className="finance-pie-layout">
+              <div className="finance-pie-chart" style={{ '--income-angle': `${incomePieAngle}deg` }} role="img" aria-label={`Income ${formatCurrency(summary.totalIncome)}; expenses ${formatCurrency(summary.totalExpenses)}`}>
+                <div><span>Total</span><strong>{formatCurrency(incomeExpenseTotal)}</strong></div>
+              </div>
+              <div className="finance-pie-legend">
+                <div><i className="legend-income" /><span>Income</span><strong>{formatCurrency(summary.totalIncome)}</strong></div>
+                <div><i className="legend-expenses" /><span>Expenses</span><strong>{formatCurrency(summary.totalExpenses)}</strong></div>
+              </div>
+            </div>
+          )}
+        </article>
+
+        <article className="finance-chart-card">
+          <div className="finance-chart-heading">
+            <div><span>LAST 6 MONTHS</span><h2>Monthly savings</h2></div>
+            <span className="finance-chart-caption">Income minus expenses</span>
+          </div>
+          {monthlyTrend.every((item) => item.income === 0 && item.expenses === 0) ? (
+            <div className="finance-chart-empty">Your savings trend will appear after you add transactions.</div>
+          ) : (
+            <div className="finance-bar-chart savings-chart">
+              {monthlyTrend.map((item) => (
+                <div className="finance-bar-month" key={item.key}>
+                  <div className="finance-bar-pair savings-bar-pair">
+                    <span className={`finance-bar savings ${item.savings < 0 ? 'negative' : ''}`} style={{ height: `${item.savings ? Math.max(4, (Math.abs(item.savings) / maxMonthlySavings) * 100) : 0}%` }} title={`${item.label} savings: ${formatCurrency(item.savings)}`} />
+                  </div>
+                  <span className="finance-bar-label">{item.label}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </article>
+      </section>
 
       {/* Add and edit form */}
       {showForm && (
@@ -534,13 +628,13 @@ function Expenses() {
               </div>
 
               <div style={{ gridColumn: '1 / -1' }}>
-                <label style={labelStyle}>Notes (Optional)</label>
+                <label style={labelStyle}>Description (Optional)</label>
                 <textarea
                   name="notes"
                   value={formData.notes}
                   onChange={handleChange}
-                  placeholder="Add additional information"
-                  maxLength={300}
+                  placeholder="Add a description"
+                  maxLength={1000}
                   rows={3}
                   style={{
                     ...inputStyle,
@@ -590,19 +684,12 @@ function Expenses() {
       )}
 
       {/* Transaction list */}
-      <div style={cardStyle}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: '15px',
-            flexWrap: 'wrap',
-            marginBottom: '20px',
-          }}
-        >
-          <h3 style={{ margin: 0 }}>All Transactions</h3>
-
+      <div className="finance-transactions-panel" style={cardStyle}>
+        <div className="finance-transactions-header">
+          <div><h3>All Transactions</h3><span>{filteredTransactions.length} {filteredTransactions.length === 1 ? 'record' : 'records'}</span></div>
+          <ViewModeToggle value={viewMode} onChange={setViewMode} label="Transaction view" />
+        </div>
+        <div className="finance-transaction-filters">
           <select
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
@@ -616,6 +703,24 @@ function Expenses() {
             <option value="Income">Income</option>
             <option value="Expense">Expenses</option>
           </select>
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search transactions"
+            aria-label="Search transactions"
+            style={{ ...inputStyle, width: '190px' }}
+          />
+          <select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)} aria-label="Filter by category" style={{ ...inputStyle, width: 'auto', minWidth: '150px' }}>
+            <option value="All">All Categories</option>
+            {transactionCategories.map((category) => <option key={category} value={category}>{category}</option>)}
+          </select>
+          <label style={{ color: '#81766e', fontSize: '12px' }}>From <input type="date" value={startDateFilter} onChange={(event) => setStartDateFilter(event.target.value)} aria-label="Start date" style={{ ...inputStyle, width: 'auto' }} /></label>
+          <label style={{ color: '#81766e', fontSize: '12px' }}>To <input type="date" value={endDateFilter} onChange={(event) => setEndDateFilter(event.target.value)} aria-label="End date" style={{ ...inputStyle, width: 'auto' }} /></label>
+          <select value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} aria-label="Sort transactions by date" style={{ ...inputStyle, width: 'auto', minWidth: '130px' }}>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+          </select>
         </div>
 
         {loading ? (
@@ -627,8 +732,35 @@ function Expenses() {
             No transactions found. Add your first transaction!
           </p>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
+          <>
+          <div className="record-card-grid" style={{ display: viewMode === 'cards' ? 'grid' : 'none' }}>
+            {filteredTransactions.map((transaction) => (
+              <article className="record-card" key={transaction._id}>
+                <div className="record-card-head">
+                  <div>
+                    <h4 className="record-card-title">{transaction.title}</h4>
+                    <div className="record-card-subtitle">{transaction.category}</div>
+                  </div>
+                  <span className={`record-card-status ${transaction.type === 'Income' ? 'success' : 'danger'}`}>{transaction.type}</span>
+                </div>
+                <div className="record-card-value" style={{ color: transaction.type === 'Income' ? '#26845b' : '#c44d40' }}>
+                  {transaction.type === 'Income' ? '+' : '-'}{formatCurrency(transaction.amount)}
+                </div>
+                <div className="record-card-details">
+                  <div className="record-card-detail"><span>Date</span><strong>{formatDate(transaction.date)}</strong></div>
+                  <div className="record-card-detail"><span>Payment</span><strong>{transaction.paymentMethod || '—'}</strong></div>
+                  {transaction.notes && <div className="record-card-subtitle">{transaction.notes}</div>}
+                  <div className="record-card-actions">
+                    <button type="button" title="Edit transaction" onClick={() => handleEdit(transaction)}><Pencil size={15} /></button>
+                    <button type="button" title="Delete transaction" onClick={() => handleDelete(transaction._id)}><Trash2 size={15} /></button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="record-table-wrap" style={{ display: viewMode === 'table' ? 'block' : 'none' }}>
             <table
+              className="record-table"
               style={{
                 width: '100%',
                 borderCollapse: 'collapse',
@@ -639,11 +771,11 @@ function Expenses() {
               <thead>
                 <tr style={{ background: '#fcf9f5' }}>
                   {[
-                    'Title',
-                    'Type',
-                    'Category',
                     'Date',
-                    'Payment',
+                    'Transaction Title',
+                    'Category',
+                    'Type',
+                    'Payment Method',
                     'Amount',
                     'Actions',
                   ].map((heading) => (
@@ -665,6 +797,8 @@ function Expenses() {
               <tbody>
                 {filteredTransactions.map((transaction) => (
                   <tr key={transaction._id}>
+                    <td style={{ padding: '14px 12px' }}>{formatDate(transaction.date)}</td>
+
                     <td style={{ padding: '14px 12px' }}>
                       <strong>{transaction.title}</strong>
                       {transaction.notes && (
@@ -675,25 +809,11 @@ function Expenses() {
                     </td>
 
                     <td style={{ padding: '14px 12px' }}>
-                      <span
-                        style={{
-                          color:
-                            transaction.type === 'Income'
-                              ? '#26845b'
-                              : '#c44d40',
-                          fontWeight: 600,
-                        }}
-                      >
-                        {transaction.type}
-                      </span>
-                    </td>
-
-                    <td style={{ padding: '14px 12px' }}>
                       {transaction.category}
                     </td>
 
                     <td style={{ padding: '14px 12px' }}>
-                      {formatDate(transaction.date)}
+                      <span style={{ color: transaction.type === 'Income' ? '#26845b' : '#c44d40', fontWeight: 700 }}>{transaction.type}</span>
                     </td>
 
                     <td style={{ padding: '14px 12px' }}>
@@ -723,7 +843,7 @@ function Expenses() {
                           style={{
                             border: 'none',
                             background: 'transparent',
-                            color: '#9f402d',
+                            color: 'var(--ls-accent)',
                             cursor: 'pointer',
                           }}
                         >
@@ -750,6 +870,7 @@ function Expenses() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
     </div>

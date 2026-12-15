@@ -34,6 +34,12 @@ const protect = async (req, res, next) => {
       })
     }
 
+    if (!user.isActive) {
+      return res.status(403).json({
+        message: 'This account has been deactivated. Contact an administrator.',
+      })
+    }
+
     // Attach logged-in user to request
     req.user = user
 
@@ -46,4 +52,12 @@ const protect = async (req, res, next) => {
   }
 }
 
-module.exports = { protect }
+const requireAdmin = (req, res, next) => {
+  if (req.user?.role !== 'admin') {
+    return res.status(403).json({ message: 'Administrator access required.' })
+  }
+
+  return next()
+}
+
+module.exports = { protect, requireAdmin }

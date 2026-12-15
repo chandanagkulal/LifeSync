@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import ViewModeToggle from '../components/ViewModeToggle'
 import {
   Bell,
   CalendarClock,
@@ -7,7 +8,6 @@ import {
   CheckCheck,
   ListTodo,
   ReceiptText,
-  RefreshCw,
   Repeat,
   TriangleAlert,
 } from 'lucide-react'
@@ -41,6 +41,7 @@ function Notifications() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [viewMode, setViewMode] = useState('cards')
 
   const loadNotifications = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setLoading(true)
@@ -137,15 +138,7 @@ function Notifications() {
               Mark all read
             </button>
           )}
-          <button
-            className="notifications-secondary-button"
-            type="button"
-            onClick={loadNotifications}
-            disabled={loading}
-          >
-            <RefreshCw size={17} />
-            Refresh
-          </button>
+          <ViewModeToggle value={viewMode} onChange={setViewMode} label="Notifications view" />
         </div>
       </header>
 
@@ -167,7 +160,8 @@ function Notifications() {
           <p>Upcoming reminders will appear here.</p>
         </div>
       ) : (
-        <div className="notifications-list">
+        <>
+        <div className="notifications-list record-card-grid" style={{ display: viewMode === 'cards' ? 'grid' : 'none' }}>
           {notifications.map((notification) => {
             const details =
               sourceDetails[notification.sourceType] || sourceDetails.task
@@ -175,7 +169,7 @@ function Notifications() {
 
             return (
               <article
-                className={`notification-card ${
+                className={`record-card notification-card ${
                   notification.readAt ? 'read' : 'unread'
                 }`}
                 key={notification._id}
@@ -225,6 +219,36 @@ function Notifications() {
             )
           })}
         </div>
+        <div className="record-table-wrap" style={{ display: viewMode === 'table' ? 'block' : 'none' }}>
+          <table className="record-table notification-table">
+            <thead><tr><th>Source</th><th>Notification</th><th>Due date</th><th>Read status</th><th>Actions</th></tr></thead>
+            <tbody>
+              {notifications.map((notification) => {
+                const details = sourceDetails[notification.sourceType] || sourceDetails.task
+                return (
+                  <tr key={notification._id}>
+                    <td>{details.label}</td>
+                    <td><strong>{notification.title}</strong><div className="record-card-subtitle">{notification.message}</div></td>
+                    <td>{formatDueDate(notification)}</td>
+                    <td><span className={`record-card-status ${notification.readAt ? 'success' : 'warning'}`}>{notification.readAt ? 'Read' : 'Unread'}</span></td>
+                    <td>
+                      <div className="notification-table-actions">
+                        <Link className="notification-table-open" to={notification.targetPath}>Open</Link>
+                        {!notification.readAt && (
+                          <button type="button" title="Mark as read" disabled={saving} onClick={() => markAsRead(notification._id)}>
+                            <Check size={15} />
+                            <span>Mark read</span>
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+        </>
       )}
     </section>
   )

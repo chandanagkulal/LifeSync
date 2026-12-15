@@ -13,14 +13,11 @@ import {
   Clock3,
   ArrowUpRight,
   ArrowDownRight,
-  RefreshCw,
   CheckCircle2,
   Circle,
-  Sparkles,
-  ChevronRight,
   CircleDollarSign,
 } from 'lucide-react'
-import { API_URL } from '../services/api'
+import { API_URL, FINANCE_UPDATED_EVENT } from '../services/api'
 
 const BASE_URL = `${API_URL}/api`
 
@@ -36,13 +33,6 @@ const getArray = (data, key) => {
   if (Array.isArray(data?.[key])) return data[key]
   return []
 }
-
-const formatDate = (value, options = {}) =>
-  new Date(value).toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    ...options,
-  })
 
 const formatTime = (value) =>
   new Date(value).toLocaleTimeString('en-IN', {
@@ -63,10 +53,9 @@ const Dashboard = () => {
   })
 
   const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
 
-  const fetchDashboard = async (isRefresh = false) => {
+  const fetchDashboard = async () => {
     const token = localStorage.getItem('lifesyncToken')
 
     if (!token) {
@@ -75,8 +64,7 @@ const Dashboard = () => {
       return
     }
 
-    if (isRefresh) setRefreshing(true)
-    else setLoading(true)
+    setLoading(true)
 
     setError('')
 
@@ -140,12 +128,13 @@ const Dashboard = () => {
       setError(err.message || 'Unable to load dashboard.')
     } finally {
       setLoading(false)
-      setRefreshing(false)
     }
   }
 
   useEffect(() => {
     fetchDashboard()
+    window.addEventListener(FINANCE_UPDATED_EVENT, fetchDashboard)
+    return () => window.removeEventListener(FINANCE_UPDATED_EVENT, fetchDashboard)
   }, [])
 
   const firstName = user?.name?.split(' ')[0] || 'there'
@@ -319,7 +308,7 @@ const Dashboard = () => {
         }
 
         .pd-eyebrow {
-          color: #a74732;
+          color: var(--ls-accent);
           font-size: 10px;
           font-weight: 800;
           letter-spacing: 1.6px;
@@ -367,7 +356,7 @@ const Dashboard = () => {
         }
 
         .pd-date svg {
-          color: #a74732;
+          color: var(--ls-accent);
         }
 
         .pd-refresh {
@@ -423,7 +412,7 @@ const Dashboard = () => {
           overflow: hidden;
           border-radius: 19px;
           color: white;
-          background: linear-gradient(120deg, #71301f 0%, #98412e 52%, #bd6c50 100%);
+          background: linear-gradient(120deg, color-mix(in srgb, var(--ls-accent) 82%, #292524) 0%, var(--ls-accent) 56%, color-mix(in srgb, var(--ls-accent) 70%, white) 100%);
           box-shadow: 0 12px 28px rgba(112, 48, 31, .13);
         }
 
@@ -543,7 +532,7 @@ const Dashboard = () => {
           padding: 5px 8px;
           border-radius: 20px;
           background: #f9eee9;
-          color: #a74732;
+          color: var(--ls-accent);
           font-size: 9px;
           font-weight: 800;
         }
@@ -578,7 +567,7 @@ const Dashboard = () => {
         }
 
         .pd-ring-progress {
-          stroke: #a74732;
+          stroke: var(--ls-accent);
           stroke-linecap: round;
           transition: stroke-dashoffset .4s ease;
         }
@@ -617,7 +606,7 @@ const Dashboard = () => {
         }
 
         .pd-focus-footer strong {
-          color: #a74732;
+          color: var(--ls-accent);
         }
 
         /* Statistics */
@@ -667,7 +656,7 @@ const Dashboard = () => {
         }
 
         .pd-stat-icon.terracotta {
-          color: #a74732;
+          color: var(--ls-accent);
           background: #f9eae5;
         }
 
@@ -744,7 +733,7 @@ const Dashboard = () => {
           height: 33px;
           border-radius: 10px;
           background: #f9eee9;
-          color: #a74732;
+          color: var(--ls-accent);
         }
 
         .pd-panel-heading strong {
@@ -788,7 +777,7 @@ const Dashboard = () => {
           flex-shrink: 0;
           border-radius: 10px;
           background: #f9eee9;
-          color: #a74732;
+          color: var(--ls-accent);
         }
 
         .pd-row-main {
@@ -851,7 +840,7 @@ const Dashboard = () => {
           flex-shrink: 0;
           border-radius: 10px;
           background: #f9eee9;
-          color: #a74732;
+          color: var(--ls-accent);
         }
 
         .pd-event-date strong {
@@ -945,7 +934,7 @@ const Dashboard = () => {
         }
 
         .pd-goal-top span {
-          color: #a74732;
+          color: var(--ls-accent);
           font-size: 10px;
           font-weight: 800;
         }
@@ -961,7 +950,7 @@ const Dashboard = () => {
         .pd-progress-fill {
           height: 100%;
           border-radius: 20px;
-          background: linear-gradient(90deg, #a74732, #d28b70);
+          background: linear-gradient(90deg, var(--ls-accent), color-mix(in srgb, var(--ls-accent) 45%, white));
           transition: width .3s ease;
         }
 
@@ -1090,17 +1079,6 @@ const Dashboard = () => {
             {dateLabel}
           </div>
 
-          <button
-            className="pd-refresh"
-            onClick={() => fetchDashboard(true)}
-            disabled={loading || refreshing}
-          >
-            <RefreshCw
-              size={14}
-              className={refreshing ? 'animate-spin' : ''}
-            />
-            {refreshing ? 'Refreshing' : 'Refresh'}
-          </button>
         </div>
       </header>
 

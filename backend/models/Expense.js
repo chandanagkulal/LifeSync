@@ -1,5 +1,6 @@
 
 const mongoose = require('mongoose')
+const { ALL_TRANSACTION_CATEGORIES } = require('../utils/finance')
 
 const expenseSchema = new mongoose.Schema(
   {
@@ -30,21 +31,7 @@ const expenseSchema = new mongoose.Schema(
 
     category: {
       type: String,
-      enum: [
-        'Salary',
-        'Freelance',
-        'Business',
-        'Investment',
-        'Gift',
-        'Food',
-        'Transport',
-        'Shopping',
-        'Bills',
-        'Health',
-        'Education',
-        'Entertainment',
-        'Other',
-      ],
+      enum: ALL_TRANSACTION_CATEGORIES,
       required: true,
     },
 
@@ -62,7 +49,7 @@ const expenseSchema = new mongoose.Schema(
     notes: {
       type: String,
       trim: true,
-      maxlength: [300, 'Notes cannot exceed 300 characters'],
+      maxlength: [1000, 'Description cannot exceed 1000 characters'],
       default: '',
     },
   },
@@ -70,6 +57,8 @@ const expenseSchema = new mongoose.Schema(
     timestamps: true,
   }
 )
+
+expenseSchema.index({ user: 1, date: -1, type: 1 })
 
 const Expense = mongoose.model('Expense', expenseSchema)
 

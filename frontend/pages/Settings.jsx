@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
-import { applyTheme, getSavedTheme } from '../utils/theme'
+import { useAppearance } from '../hooks/useAppearance'
 import {
   User,
   ShieldCheck,
@@ -20,25 +20,41 @@ const API_URL = `${SERVER_URL}/api/settings`
 
 const defaultPreferences = {
   theme: 'Light',
+  accentColor: 'Terracotta',
+  layout: 'Comfortable',
+  sidebarMode: 'Expanded',
+  fontSize: 'Medium',
   currency: 'INR',
   weekStartsOn: 'Monday',
   emailNotifications: true,
   reminders: true,
 }
 
+const accentOptions = [
+  { name: 'Terracotta', color: 'var(--ls-accent)' },
+  { name: 'Blue', color: '#2864b0' },
+  { name: 'Green', color: '#33845a' },
+  { name: 'Purple', color: '#7653a6' },
+  { name: 'Orange', color: '#c46a22' },
+]
+
 function Settings() {
   const navigate = useNavigate()
   const { logout } = useAuth()
+  const { setAppearance, replaceAppearance } = useAppearance()
 
   const [profile, setProfile] = useState({
     name: '',
     email: '',
   })
 
-  const [preferences, setPreferences] = useState(() => ({
-    ...defaultPreferences,
-    theme: getSavedTheme(),
-  }))
+  const [preferences, setPreferences] = useState(defaultPreferences)
+  const [taskCardsPerRow, setTaskCardsPerRow] = useState(() => {
+    const savedCount = Number(localStorage.getItem('lifesyncTasksPerRow'))
+    return Number.isInteger(savedCount) && savedCount >= 1 && savedCount <= 4
+      ? savedCount
+      : 2
+  })
 
   const [password, setPassword] = useState({
     currentPassword: '',
@@ -53,29 +69,6 @@ function Settings() {
 
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
-
-  // Apply the selected theme immediately.
-  useEffect(() => {
-    if (preferences.theme !== 'System') return
-
-    const mediaQuery = window.matchMedia(
-      '(prefers-color-scheme: dark)'
-    )
-
-    const handleSystemThemeChange = () => {
-      applyTheme('System')
-    }
-
-    mediaQuery.addEventListener('change', handleSystemThemeChange)
-
-    return () => {
-      mediaQuery.removeEventListener('change', handleSystemThemeChange)
-    }
-  }, [preferences.theme])
-
-  useEffect(() => {
-    return () => applyTheme(getSavedTheme())
-  }, [])
 
   // Common authenticated API request.
   const request = useCallback(async (url, options = {}) => {
@@ -129,6 +122,7 @@ function Settings() {
         }
 
         setPreferences(savedPreferences)
+        replaceAppearance(savedPreferences)
       } catch (err) {
         setError(err.message)
       } finally {
@@ -137,18 +131,26 @@ function Settings() {
     }
 
     loadSettings()
-  }, [request])
+  }, [request, replaceAppearance])
 
   const updatePreference = (field, value) => {
     setPreferences((previous) => ({
       ...previous,
       [field]: value,
     }))
+    if (['theme', 'accentColor', 'layout', 'sidebarMode', 'fontSize'].includes(field)) {
+      setAppearance({ [field]: value })
+    }
+  }
+
+  const updateTaskCardsPerRow = (event) => {
+    const count = Number(event.target.value)
+    setTaskCardsPerRow(count)
+    localStorage.setItem('lifesyncTasksPerRow', String(count))
   }
 
   const handleThemeChange = (theme) => {
     updatePreference('theme', theme)
-    applyTheme(theme)
   }
 
   const clearMessages = () => {
@@ -261,10 +263,7 @@ function Settings() {
       }
 
       setPreferences(savedPreferences)
-
-      // Apply the saved theme immediately.
-      applyTheme(savedPreferences.theme)
-      localStorage.setItem('lifesyncTheme', savedPreferences.theme)
+      replaceAppearance(savedPreferences)
 
       // Make currency available to other pages.
       localStorage.setItem(
@@ -279,6 +278,25 @@ function Settings() {
       )
 
       setSuccess(data.message || 'Preferences saved successfully.')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSavingPreferences(false)
+    }
+  }
+
+  const handleAppearanceReset = async () => {
+    clearMessages()
+    try {
+      setSavingPreferences(true)
+      const data = await request(`${API_URL}/appearance/reset`, { method: 'POST' })
+      const savedPreferences = {
+        ...preferences,
+        ...(data.preferences || {}),
+      }
+      setPreferences(savedPreferences)
+      replaceAppearance(savedPreferences)
+      setSuccess(data.message || 'Appearance reset to defaults.')
     } catch (err) {
       setError(err.message)
     } finally {
@@ -380,7 +398,7 @@ function Settings() {
           place-items: center;
           flex-shrink: 0;
           background: var(--ls-icon-bg);
-          color: #9f402d;
+          color: var(--ls-accent);
         }
 
         .settings-card-heading h2 {
@@ -393,6 +411,100 @@ function Settings() {
           display: grid;
           grid-template-columns: 1fr 1fr;
           gap: 16px;
+        }
+
+        .settings-appearance-section {
+          margin: 18px 0 4px;
+          padding: 18px;
+          border: 1px solid var(--ls-border);
+          border-radius: 12px;
+          background: var(--ls-soft);
+        }
+
+        .settings-appearance-section h3 {
+          margin: 0 0 5px;
+          font-size: 14px;
+        }
+
+        .appearance-colors {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 10px;
+          margin-top: 10px;
+        }
+
+        .appearance-color-option {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          padding: 7px 10px;
+          border: 1px solid var(--ls-border);
+          border-radius: 999px;
+          background: var(--ls-card);
+          color: var(--ls-text);
+          font: inherit;
+          font-size: 11px;
+          font-weight: 700;
+          cursor: pointer;
+        }
+
+        .appearance-color-option[aria-pressed="true"] {
+          border-color: var(--ls-accent);
+          box-shadow: 0 0 0 2px color-mix(in srgb, var(--ls-accent) 18%, transparent);
+        }
+
+        .appearance-color-dot {
+          width: 15px;
+          height: 15px;
+          border-radius: 50%;
+          background: var(--swatch-color);
+        }
+
+        .appearance-preview {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          margin-top: 17px;
+          padding: 13px;
+          border: 1px solid var(--ls-border);
+          border-radius: 11px;
+          background: var(--ls-card);
+        }
+
+        .appearance-preview-mark {
+          width: 8px;
+          align-self: stretch;
+          border-radius: 99px;
+          background: var(--ls-accent);
+        }
+
+        .appearance-preview-button {
+          margin-left: auto;
+          padding: 8px 11px;
+          border: 0;
+          border-radius: 8px;
+          background: var(--ls-accent);
+          color: white;
+          font-size: 11px;
+          font-weight: 700;
+        }
+
+        .settings-actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 10px;
+        }
+
+        .settings-reset {
+          margin-top: 18px;
+          padding: 10px 14px;
+          border: 1px solid var(--ls-border);
+          border-radius: 8px;
+          background: var(--ls-card);
+          color: var(--ls-text);
+          font-size: 12px;
+          font-weight: 700;
+          cursor: pointer;
         }
 
         .settings-field {
@@ -423,7 +535,7 @@ function Settings() {
 
         .settings-field input:focus,
         .settings-field select:focus {
-          border-color: #9f402d;
+          border-color: var(--ls-accent);
         }
 
         .settings-button {
@@ -435,7 +547,7 @@ function Settings() {
           padding: 11px 16px;
           border: 0;
           border-radius: 8px;
-          background: #9f402d;
+          background: var(--ls-accent);
           color: white;
           font-size: 12px;
           font-weight: 700;
@@ -443,7 +555,7 @@ function Settings() {
         }
 
         .settings-button:hover {
-          background: #823322;
+          background: var(--ls-accent-hover);
         }
 
         .settings-button:disabled {
@@ -491,7 +603,7 @@ function Settings() {
         }
 
         .settings-toggle.active {
-          background: #9f402d;
+          background: var(--ls-accent);
         }
 
         .settings-toggle.inactive {
@@ -519,7 +631,7 @@ function Settings() {
           margin-bottom: 13px;
           border-radius: 50%;
           background: var(--ls-icon-bg);
-          color: #9f402d;
+          color: var(--ls-accent);
           font-size: 23px;
           font-weight: 800;
         }
@@ -802,6 +914,44 @@ function Settings() {
               </div>
 
               <div className="settings-field">
+                <label>Layout density</label>
+                <select value={preferences.layout} onChange={(e) => updatePreference('layout', e.target.value)}>
+                  <option value="Comfortable">Comfortable</option>
+                  <option value="Compact">Compact</option>
+                </select>
+              </div>
+
+              <div className="settings-field">
+                <label>Sidebar</label>
+                <select value={preferences.sidebarMode} onChange={(e) => updatePreference('sidebarMode', e.target.value)}>
+                  <option value="Expanded">Expanded</option>
+                  <option value="Compact">Compact</option>
+                </select>
+              </div>
+
+              <div className="settings-field">
+                <label>Font size</label>
+                <select value={preferences.fontSize} onChange={(e) => updatePreference('fontSize', e.target.value)}>
+                  <option value="Small">Small</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Large">Large</option>
+                </select>
+              </div>
+
+              <div className="settings-field">
+                <label htmlFor="task-cards-per-row">Task cards per row</label>
+                <select
+                  id="task-cards-per-row"
+                  value={taskCardsPerRow}
+                  onChange={updateTaskCardsPerRow}
+                >
+                  {[1, 2, 3, 4].map((count) => (
+                    <option key={count} value={count}>{count} per row</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="settings-field">
                 <label>Currency</label>
                 <select
                   value={preferences.currency}
@@ -830,15 +980,52 @@ function Settings() {
               </div>
             </div>
 
-            <button
-              className="settings-button"
-              type="button"
-              onClick={handlePreferencesSave}
-              disabled={savingPreferences}
-            >
-              <Save size={15} />
-              {savingPreferences ? 'Saving...' : 'Save Preferences'}
-            </button>
+            <div className="settings-appearance-section">
+              <h3>Accent color</h3>
+              <div className="settings-muted">Preview your color as soon as you select it.</div>
+              <div className="appearance-colors" role="group" aria-label="Accent color">
+                {accentOptions.map((option) => (
+                  <button
+                    key={option.name}
+                    type="button"
+                    className="appearance-color-option"
+                    aria-pressed={preferences.accentColor === option.name}
+                    onClick={() => updatePreference('accentColor', option.name)}
+                  >
+                    <span className="appearance-color-dot" style={{ '--swatch-color': option.color }} />
+                    {option.name}
+                  </button>
+                ))}
+              </div>
+              <div className="appearance-preview" aria-label="Appearance preview">
+                <span className="appearance-preview-mark" />
+                <div>
+                  <strong>Live preview</strong>
+                  <div className="settings-muted">Your layout, text size, and accent are applied immediately.</div>
+                </div>
+                <span className="appearance-preview-button">Button</span>
+              </div>
+            </div>
+
+            <div className="settings-actions">
+              <button
+                className="settings-button"
+                type="button"
+                onClick={handlePreferencesSave}
+                disabled={savingPreferences}
+              >
+                <Save size={15} />
+                {savingPreferences ? 'Saving...' : 'Save Preferences'}
+              </button>
+              <button
+                className="settings-reset"
+                type="button"
+                onClick={handleAppearanceReset}
+                disabled={savingPreferences}
+              >
+                Reset appearance
+              </button>
+            </div>
           </section>
 
           {/* Notifications */}

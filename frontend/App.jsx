@@ -3,6 +3,8 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 
 import MainLayout from './layouts/MainLayout'
 import ProtectedRoute from './components/ProtectedRoute'
+import AdminProtectedRoute from './components/AdminProtectedRoute'
+import AdminLayout from './layouts/AdminLayout'
 
 import Dashboard from './pages/Dashboard'
 import Tasks from './pages/Tasks'
@@ -14,6 +16,9 @@ import Goals from './pages/Goals'
 import Analytics from './pages/Analytics'
 import Notifications from './pages/Notifications'
 import Settings from './pages/Settings'
+import AdminDashboard from './pages/AdminDashboard'
+import AdminUsers from './pages/AdminUsers'
+import AdminAnnouncements from './pages/AdminAnnouncements'
 
 import Register from './pages/Register'
 import VerifyEmail from './pages/VerifyEmail'
@@ -30,6 +35,14 @@ function App() {
       <Route path="/login" element={<Login />} />
 
       {/* Protected application pages */}
+      <Route element={<AdminProtectedRoute />}>
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<AdminDashboard />} />
+          <Route path="users" element={<AdminUsers />} />
+          <Route path="announcements" element={<AdminAnnouncements />} />
+        </Route>
+      </Route>
+
       <Route element={<ProtectedRoute />}>
         <Route element={<MainLayout />}>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />

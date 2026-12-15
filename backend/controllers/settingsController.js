@@ -187,11 +187,18 @@ const updatePreferences = async (req, res) => {
 
     const allowedValues = {
       theme: ['Light', 'Dark', 'System'],
+      accentColor: ['Terracotta', 'Blue', 'Green', 'Purple', 'Orange'],
+      layout: ['Comfortable', 'Compact'],
+      sidebarMode: ['Expanded', 'Compact'],
+      fontSize: ['Small', 'Medium', 'Large'],
       currency: ['INR', 'USD', 'EUR', 'GBP'],
       weekStartsOn: ['Sunday', 'Monday'],
     }
 
-    for (const field of ['theme', 'currency', 'weekStartsOn']) {
+    for (const field of [
+      'theme', 'accentColor', 'layout', 'sidebarMode', 'fontSize',
+      'currency', 'weekStartsOn',
+    ]) {
       if (
         req.body[field] !== undefined &&
         !allowedValues[field].includes(req.body[field])
@@ -225,6 +232,9 @@ const updatePreferences = async (req, res) => {
     }
 
     if (theme !== undefined) user.preferences.theme = theme
+    for (const field of ['accentColor', 'layout', 'sidebarMode', 'fontSize']) {
+      if (req.body[field] !== undefined) user.preferences[field] = req.body[field]
+    }
     if (currency !== undefined) user.preferences.currency = currency
     if (weekStartsOn !== undefined) {
       user.preferences.weekStartsOn = weekStartsOn
@@ -249,9 +259,31 @@ const updatePreferences = async (req, res) => {
   }
 }
 
+const resetAppearancePreferences = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id)
+    if (!user) return res.status(404).json({ message: 'User not found' })
+
+    user.preferences.theme = 'Light'
+    user.preferences.accentColor = 'Terracotta'
+    user.preferences.layout = 'Comfortable'
+    user.preferences.sidebarMode = 'Expanded'
+    user.preferences.fontSize = 'Medium'
+    await user.save()
+
+    return res.status(200).json({
+      message: 'Appearance reset to defaults.',
+      preferences: user.preferences,
+    })
+  } catch (error) {
+    return res.status(500).json({ message: error.message || 'Unable to reset appearance' })
+  }
+}
+
 module.exports = {
   getSettings,
   updateProfile,
   changePassword,
   updatePreferences,
+  resetAppearancePreferences,
 }

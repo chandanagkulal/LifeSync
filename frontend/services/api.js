@@ -2,6 +2,7 @@ export const API_URL =
   (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '')
 
 export const NOTIFICATIONS_UPDATED_EVENT = 'lifesync:notifications-updated'
+export const FINANCE_UPDATED_EVENT = 'lifesync:finance-updated'
 
 export function getAuthToken() {
   return localStorage.getItem('lifesyncToken')

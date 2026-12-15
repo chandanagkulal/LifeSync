@@ -29,6 +29,20 @@ const userSchema = new mongoose.Schema(
       minlength: [8, 'Password must contain at least 8 characters'],
     },
 
+    role: {
+      type: String,
+      enum: ['user', 'admin'],
+      default: 'user',
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+    lastLoginAt: {
+      type: Date,
+      default: null,
+    },
+
     emailVerified: {
       type: Boolean,
       default: true,
@@ -41,6 +55,26 @@ const userSchema = new mongoose.Schema(
         type: String,
         enum: ['Light', 'Dark', 'System'],
         default: 'Light',
+      },
+      accentColor: {
+        type: String,
+        enum: ['Terracotta', 'Blue', 'Green', 'Purple', 'Orange'],
+        default: 'Terracotta',
+      },
+      layout: {
+        type: String,
+        enum: ['Comfortable', 'Compact'],
+        default: 'Comfortable',
+      },
+      sidebarMode: {
+        type: String,
+        enum: ['Expanded', 'Compact'],
+        default: 'Expanded',
+      },
+      fontSize: {
+        type: String,
+        enum: ['Small', 'Medium', 'Large'],
+        default: 'Medium',
       },
       currency: {
         type: String,

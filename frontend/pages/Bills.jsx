@@ -12,9 +12,9 @@ import {
   Receipt,
   IndianRupee,
   CalendarDays,
-  RefreshCw,
 } from 'lucide-react'
 import { API_URL as SERVER_URL, NOTIFICATIONS_UPDATED_EVENT } from '../services/api'
+import ViewModeToggle from '../components/ViewModeToggle'
 
 const API_URL = `${SERVER_URL}/api/bills`
 
@@ -105,6 +105,7 @@ function Bills() {
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [filter, setFilter] = useState('All')
+  const [viewMode, setViewMode] = useState('cards')
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -293,7 +294,7 @@ function Bills() {
     border: 'none',
     borderRadius: '8px',
     padding: '11px 16px',
-    background: '#9F402D',
+    background: 'var(--ls-accent)',
     color: '#FFFFFF',
     fontWeight: 600,
     cursor: 'pointer',
@@ -309,7 +310,7 @@ function Bills() {
     borderRadius: '8px',
     background: '#FFFFFF',
     fontSize: '14px',
-    outlineColor: '#9F402D',
+    outlineColor: 'var(--ls-accent)',
     boxSizing: 'border-box',
   }
 
@@ -402,7 +403,7 @@ function Bills() {
             title: 'Total Bills',
             value: summary.totalBills,
             icon: Receipt,
-            color: '#9F402D',
+            color: 'var(--ls-accent)',
           },
           {
             title: 'Total Amount',
@@ -702,20 +703,7 @@ function Bills() {
               />
             </div>
 
-            <button
-              onClick={fetchBills}
-              title="Refresh bills"
-              style={{
-                border: '1px solid #E5DDD5',
-                background: '#FFFFFF',
-                borderRadius: '8px',
-                padding: '10px',
-                cursor: 'pointer',
-                color: '#6D5D54',
-              }}
-            >
-              <RefreshCw size={17} />
-            </button>
+            <ViewModeToggle value={viewMode} onChange={setViewMode} label="Bills view" />
           </div>
         </div>
 
@@ -735,8 +723,8 @@ function Bills() {
               style={{
                 padding: '8px 15px',
                 borderRadius: '20px',
-                border: `1px solid ${filter === item ? '#9F402D' : '#E5DDD5'}`,
-                background: filter === item ? '#9F402D' : '#FFFFFF',
+                border: `1px solid ${filter === item ? 'var(--ls-accent)' : '#E5DDD5'}`,
+                background: filter === item ? 'var(--ls-accent)' : '#FFFFFF',
                 color: filter === item ? '#FFFFFF' : '#685B53',
                 cursor: 'pointer',
                 fontSize: '13px',
@@ -771,8 +759,39 @@ function Bills() {
             </p>
           </div>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
+          <>
+          <div className="record-card-grid" style={{ display: viewMode === 'cards' ? 'grid' : 'none' }}>
+            {filteredBills.map((bill) => {
+              const overdue = isOverdue(bill)
+              return (
+                <article className="record-card" key={bill._id}>
+                  <div className="record-card-head">
+                    <div>
+                      <h4 className="record-card-title">{bill.title}</h4>
+                      <div className="record-card-subtitle">{bill.category}</div>
+                    </div>
+                    <span className={`record-card-status ${overdue ? 'danger' : bill.status === 'Paid' ? 'success' : 'warning'}`}>
+                      {overdue ? 'Overdue' : bill.status}
+                    </span>
+                  </div>
+                  <div className="record-card-value">{formatCurrency(bill.amount)}</div>
+                  <div className="record-card-details">
+                    <div className="record-card-detail"><span>Due date</span><strong>{formatDate(bill.dueDate)}</strong></div>
+                    <div className="record-card-detail"><span>Recurrence</span><strong>{bill.recurrence || 'One-time'}</strong></div>
+                    {bill.notes && <div className="record-card-subtitle">{bill.notes}</div>}
+                    <div className="record-card-actions">
+                      <button type="button" title={bill.status === 'Paid' ? 'Mark as pending' : 'Mark as paid'} onClick={() => toggleStatus(bill)}><CheckCircle2 size={15} /></button>
+                      <button type="button" title="Edit bill" onClick={() => openEditForm(bill)}><Pencil size={15} /></button>
+                      <button type="button" title="Delete bill" onClick={() => deleteBill(bill._id)}><Trash2 size={15} /></button>
+                    </div>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+          <div className="record-table-wrap" style={{ display: viewMode === 'table' ? 'block' : 'none' }}>
             <table
+              className="record-table"
               style={{
                 width: '100%',
                 borderCollapse: 'collapse',
@@ -949,7 +968,7 @@ function Bills() {
                             style={{
                               border: 'none',
                               background: 'transparent',
-                              color: '#9F402D',
+                              color: 'var(--ls-accent)',
                               cursor: 'pointer',
                             }}
                           >
@@ -976,6 +995,7 @@ function Bills() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
     </div>

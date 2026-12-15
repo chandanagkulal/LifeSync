@@ -12,9 +12,9 @@ import {
   Clock,
   CalendarDays,
   AlertCircle,
-  RefreshCw,
 } from 'lucide-react'
 import { API_URL as SERVER_URL } from '../services/api'
+import ViewModeToggle from '../components/ViewModeToggle'
 
 const API_URL = `${SERVER_URL}/api/goals`
 
@@ -94,6 +94,7 @@ export default function Goals() {
 
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('All')
+  const [viewMode, setViewMode] = useState('cards')
 
   const fetchGoals = useCallback(async () => {
     try {
@@ -311,7 +312,7 @@ export default function Goals() {
     },
 
     primaryButton: {
-      background: '#9f402d',
+      background: 'var(--ls-accent)',
       color: '#fff',
       border: 'none',
       borderRadius: '9px',
@@ -458,7 +459,7 @@ export default function Goals() {
       padding: '11px',
       border: '1px solid #e8ded5',
       borderRadius: '8px',
-      outlineColor: '#9f402d',
+      outlineColor: 'var(--ls-accent)',
       fontSize: '13px',
       background: '#fff',
     },
@@ -541,7 +542,7 @@ export default function Goals() {
     {
       label: 'Total Goals',
       value: summary.totalGoals,
-      icon: <Target size={19} color="#9f402d" />,
+      icon: <Target size={19} color="var(--ls-accent)" />,
     },
     {
       label: 'Completed Goals',
@@ -630,14 +631,7 @@ export default function Goals() {
             <option value="Completed">Completed</option>
           </select>
 
-          <button
-            style={styles.refreshButton}
-            onClick={fetchGoals}
-            disabled={loading}
-          >
-            <RefreshCw size={14} />
-            Refresh
-          </button>
+          <ViewModeToggle value={viewMode} onChange={setViewMode} label="Goals view" />
         </div>
 
         {loading ? (
@@ -655,12 +649,13 @@ export default function Goals() {
             </p>
           </div>
         ) : (
-          <div style={styles.goalGrid}>
+          <>
+          <div style={{ ...styles.goalGrid, display: viewMode === 'cards' ? 'grid' : 'none' }}>
             {filteredGoals.map((goal) => {
               const overdue = isOverdue(goal)
 
               return (
-                <div style={styles.goalCard} key={goal._id}>
+                <div className="record-card goal-record-card" key={goal._id}>
                   {/* Card heading */}
                   <div style={{
                     display: 'flex',
@@ -696,7 +691,7 @@ export default function Goals() {
                         title="Edit goal"
                         onClick={() => openEditForm(goal)}
                       >
-                        <Pencil size={14} color="#9f402d" />
+                        <Pencil size={14} color="var(--ls-accent)" />
                       </button>
 
                       <button
@@ -763,7 +758,7 @@ export default function Goals() {
                       width: `${goal.progress}%`,
                       background: goal.status === 'Completed'
                         ? '#39834d'
-                        : '#9f402d',
+                        : 'var(--ls-accent)',
                       borderRadius: '20px',
                       transition: 'width 0.3s ease',
                     }} />
@@ -791,6 +786,22 @@ export default function Goals() {
               )
             })}
           </div>
+          <div className="record-table-wrap" style={{ display: viewMode === 'table' ? 'block' : 'none' }}>
+            <table className="record-table">
+              <thead><tr><th>Goal</th><th>Category</th><th>Target date</th><th>Priority</th><th>Progress</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>
+                {filteredGoals.map((goal) => (
+                  <tr key={goal._id}>
+                    <td><strong>{goal.title}</strong>{goal.description && <div className="record-card-subtitle">{goal.description}</div>}</td>
+                    <td>{goal.category}</td><td>{formatDate(goal.targetDate)}</td><td>{goal.priority}</td>
+                    <td>{goal.progress}%</td><td><span className={`record-card-status ${goal.status === 'Completed' ? 'success' : goal.status === 'In Progress' ? 'warning' : ''}`}>{goal.status}</span></td>
+                    <td><div className="record-card-actions"><button type="button" title="Edit goal" onClick={() => openEditForm(goal)}><Pencil size={15} /></button><button type="button" title="Delete goal" onClick={() => handleDelete(goal._id)}><Trash2 size={15} /></button></div></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          </>
         )}
       </div>
 

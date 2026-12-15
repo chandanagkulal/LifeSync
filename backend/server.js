@@ -15,6 +15,8 @@ const analyticsRoutes = require('./routes/analyticsRoutes')
 const calendarRoutes = require('./routes/calendarRoutes')
 const settingsRoutes = require('./routes/settingsRoutes')
 const notificationRoutes = require('./routes/notificationRoutes')
+const adminRoutes = require('./routes/adminRoutes')
+const announcementRoutes = require('./routes/announcementRoutes')
 const { startReminderScheduler } = require('./services/reminderService')
 const app = express()
 
@@ -54,6 +56,8 @@ app.use('/api/analytics', analyticsRoutes)
 app.use('/api/calendar', calendarRoutes)
 app.use('/api/settings', settingsRoutes)
 app.use('/api/notifications', notificationRoutes)
+app.use('/api/admin', adminRoutes)
+app.use('/api/announcements', announcementRoutes)
 
 app.use((req, res) => {
   res.status(404).json({

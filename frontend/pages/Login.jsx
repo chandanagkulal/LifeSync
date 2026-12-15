@@ -40,13 +40,12 @@ function Login() {
     try {
       setLoading(true)
 
-      await login(
+      const user = await login(
         formData.email.trim().toLowerCase(),
         formData.password
       )
 
-      // Redirect to Dashboard
-      navigate('/dashboard')
+      navigate(user?.role === 'admin' ? '/admin' : '/dashboard', { replace: true })
     } catch (error) {
       setError(
         error.message || 'Unable to connect to the server.'
@@ -106,7 +105,7 @@ function Login() {
 
         .login-eyebrow {
           margin-bottom: 9px;
-          color: #9f402d;
+          color: var(--ls-accent);
           font-size: 11px;
           font-weight: 800;
           letter-spacing: 2px;
@@ -162,7 +161,7 @@ function Login() {
         }
 
         .login-field input:focus {
-          border-color: #9f402d;
+          border-color: var(--ls-accent);
           box-shadow: 0 0 0 3px rgba(159, 64, 45, 0.09);
         }
 
@@ -181,7 +180,7 @@ function Login() {
           transform: translateY(-50%);
           border: none;
           background: transparent;
-          color: #9f402d;
+          color: var(--ls-accent);
           font-family: inherit;
           font-size: 12px;
           font-weight: 700;
@@ -194,7 +193,7 @@ function Login() {
           padding: 14px;
           border: none;
           border-radius: 9px;
-          background: #9f402d;
+          background: var(--ls-accent);
           color: white;
           font-family: inherit;
           font-size: 14px;
@@ -204,7 +203,7 @@ function Login() {
         }
 
         .login-button:hover {
-          background: #823322;
+          background: var(--ls-accent-hover);
         }
 
         .login-button:disabled {
@@ -229,7 +228,7 @@ function Login() {
         }
 
         .login-footer a {
-          color: #9f402d;
+          color: var(--ls-accent);
           font-weight: 800;
           text-decoration: none;
         }

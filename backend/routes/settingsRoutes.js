@@ -7,6 +7,7 @@ const {
   updateProfile,
   changePassword,
   updatePreferences,
+  resetAppearancePreferences,
 } = require('../controllers/settingsController')
 
 const { protect } = require('../middleware/authMiddleware')
@@ -17,5 +18,6 @@ router.get('/', getSettings)
 router.put('/profile', updateProfile)
 router.put('/password', changePassword)
 router.put('/preferences', updatePreferences)
+router.post('/appearance/reset', resetAppearancePreferences)
 
 module.exports = router

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   CalendarDays,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Plus,
@@ -22,8 +23,12 @@ const categories = [
   'Other',
 ]
 
+const monthNames = Array.from({ length: 12 }, (_, index) =>
+  new Date(2026, index, 1).toLocaleDateString('en-IN', { month: 'long' })
+)
+
 const colors = {
-  terracotta: '#9f402d',
+  terracotta: 'var(--ls-accent)',
   blue: '#3974b8',
   green: '#39845c',
   purple: '#8061ad',
@@ -90,6 +95,10 @@ function Calendar() {
 
   const [currentDate, setCurrentDate] = useState(new Date())
   const [selectedDate, setSelectedDate] = useState(new Date())
+  const [pickerView, setPickerView] = useState(null)
+  const [yearRangeStart, setYearRangeStart] = useState(
+    Math.floor(new Date().getFullYear() / 12) * 12
+  )
 
   const [showModal, setShowModal] = useState(false)
   const [editingId, setEditingId] = useState(null)
@@ -138,11 +147,6 @@ function Calendar() {
     fetchEvents()
   }, [fetchEvents])
 
-  const monthLabel = currentDate.toLocaleDateString('en-IN', {
-    month: 'long',
-    year: 'numeric',
-  })
-
   const calendarDays = useMemo(() => {
     const year = currentDate.getFullYear()
     const month = currentDate.getMonth()
@@ -162,24 +166,31 @@ function Calendar() {
     })
     .sort((a, b) => new Date(a.startDate) - new Date(b.startDate))
 
-  const todayEvents = events.filter((event) => {
-    return getLocalDateKey(new Date(event.startDate)) ===
-      getLocalDateKey(new Date())
-  })
-
   const upcomingEvents = events
     .filter((event) => new Date(event.startDate) >= new Date())
     .sort((a, b) => new Date(a.startDate) - new Date(b.startDate))
     .slice(0, 4)
 
-  const changeMonth = (amount) => {
-    setCurrentDate(
-      new Date(
-        currentDate.getFullYear(),
-        currentDate.getMonth() + amount,
-        1
-      )
+  const selectCalendarPeriod = (year, month) => {
+    const day = Math.min(
+      selectedDate.getDate(),
+      new Date(year, month + 1, 0).getDate()
     )
+    setCurrentDate(new Date(year, month, 1))
+    setSelectedDate(new Date(year, month, day))
+    setPickerView(null)
+  }
+
+  const openYearPicker = () => {
+    setYearRangeStart(Math.floor(currentDate.getFullYear() / 12) * 12)
+    setPickerView((view) => view === 'year' ? null : 'year')
+  }
+
+  const goToToday = () => {
+    const today = new Date()
+    setCurrentDate(today)
+    setSelectedDate(today)
+    setPickerView(null)
   }
 
   const openAddModal = () => {
@@ -326,7 +337,7 @@ function Calendar() {
           font-size: 13px;
         }
         .calendar-primary {
-          background: #9f402d;
+          background: var(--ls-accent);
           color: white;
           border: 0;
           border-radius: 9px;
@@ -337,7 +348,7 @@ function Calendar() {
           font-weight: 700;
           cursor: pointer;
         }
-        .calendar-primary:hover { background: #823322; }
+        .calendar-primary:hover { background: var(--ls-accent-hover); }
         .calendar-layout {
           display: grid;
           grid-template-columns: minmax(0, 1.7fr) minmax(260px, 0.8fr);
@@ -415,12 +426,12 @@ function Calendar() {
           margin-bottom: 5px;
         }
         .calendar-day.today .calendar-day-number {
-          background: #9f402d;
+          background: var(--ls-accent);
           color: white;
         }
         .calendar-day.selected:not(.today) .calendar-day-number {
           background: #f4e1d9;
-          color: #9f402d;
+          color: var(--ls-accent);
         }
         .calendar-event-dot {
           display: block;
@@ -547,7 +558,7 @@ function Calendar() {
           background: white;
         }
         .calendar-field input:focus, .calendar-field select:focus,
-        .calendar-field textarea:focus { border-color: #9f402d; }
+        .calendar-field textarea:focus { border-color: var(--ls-accent); }
         .calendar-field textarea { resize: vertical; min-height: 75px; }
         .calendar-checkbox {
           display: flex;
@@ -601,6 +612,209 @@ function Calendar() {
           .calendar-form { grid-template-columns: 1fr; }
           .calendar-field.full { grid-column: auto; }
         }
+
+        .calendar-header { margin-bottom: 30px; }
+        .calendar-header h1 { font-size: clamp(28px, 3vw, 36px); letter-spacing: -.055em; }
+        .calendar-muted { line-height: 1.6; }
+        .calendar-primary {
+          border-radius: 11px;
+          padding: 12px 18px;
+          box-shadow: 0 6px 16px color-mix(in srgb, var(--ls-accent) 22%, transparent);
+          transition: transform .18s ease, box-shadow .18s ease;
+        }
+        .calendar-primary:hover { transform: translateY(-2px); box-shadow: 0 9px 20px color-mix(in srgb, var(--ls-accent) 28%, transparent); }
+        .calendar-layout { gap: 18px; }
+        .calendar-panel, .calendar-side-panel {
+          border-color: var(--ls-border);
+          border-radius: 17px;
+          background: var(--ls-card);
+          box-shadow: 0 8px 26px rgba(64, 43, 31, .055);
+        }
+        .calendar-month-heading { margin-bottom: 18px; }
+        .calendar-month-heading h2 { font-size: 21px; letter-spacing: -.04em; }
+        .calendar-date-selectors { display: flex; align-items: baseline; gap: 7px; }
+        .calendar-date-selector {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          border: 0;
+          border-radius: 8px;
+          padding: 5px 7px;
+          background: transparent;
+          color: var(--ls-text);
+          font: inherit;
+          font-size: 22px;
+          font-weight: 800;
+          letter-spacing: -.04em;
+          cursor: pointer;
+          transition: background .16s ease, color .16s ease;
+        }
+        .calendar-date-selector svg { flex: 0 0 auto; color: var(--ls-muted); transition: transform .16s ease; }
+        .calendar-date-selector[aria-expanded="true"] svg { transform: rotate(180deg); }
+        .calendar-date-selector:hover, .calendar-date-selector[aria-expanded="true"] { background: var(--ls-accent-soft); color: var(--ls-accent); }
+        .calendar-date-selector.year { font-size: 20px; }
+        .calendar-picker-panel {
+          position: absolute;
+          z-index: 30;
+          top: 76px;
+          left: 24px;
+          width: min(340px, calc(100% - 48px));
+          padding: 15px;
+          border: 1px solid var(--ls-border);
+          border-radius: 14px;
+          background: var(--ls-card);
+          box-shadow: 0 18px 42px rgba(40, 29, 22, .18);
+          animation: calendar-picker-in .16s ease-out;
+        }
+        @keyframes calendar-picker-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+        .calendar-picker-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; color: var(--ls-muted); font-size: 11px; font-weight: 800; }
+        .calendar-picker-heading button {
+          display: grid; width: 30px; height: 30px; place-items: center;
+          border: 1px solid var(--ls-border); border-radius: 8px;
+          background: var(--ls-card); color: var(--ls-text); cursor: pointer;
+        }
+        .calendar-picker-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        .calendar-picker-option {
+          min-height: 39px; border: 1px solid transparent; border-radius: 9px;
+          background: var(--ls-card); color: var(--ls-text); font: inherit;
+          font-size: 11px; font-weight: 700; cursor: pointer; transition: .15s ease;
+        }
+        .calendar-picker-option:hover { border-color: var(--ls-accent-border); color: var(--ls-accent); transform: translateY(-1px); }
+        .calendar-picker-option.active { border-color: var(--ls-accent); background: var(--ls-accent); color: #fff; }
+        .calendar-nav { gap: 8px; }
+        .calendar-today-button { width: auto; min-width: 64px; padding: 0 12px; font-size: 12px; font-weight: 800; }
+        .calendar-icon-button {
+          width: 38px;
+          height: 38px;
+          border-color: var(--ls-border);
+          border-radius: 10px;
+          background: var(--ls-card);
+          color: var(--ls-text);
+          transition: .18s ease;
+        }
+        .calendar-icon-button:hover { border-color: var(--ls-accent-border); background: var(--ls-accent-soft); color: var(--ls-accent); }
+        .calendar-weekday { padding: 12px 0; color: var(--ls-muted); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+        .calendar-day {
+          min-height: 96px;
+          padding: 9px 7px;
+          border-color: var(--ls-border);
+          background: var(--ls-card);
+          transition: background .15s ease, box-shadow .15s ease;
+        }
+        .calendar-day:hover { background: var(--ls-soft); box-shadow: inset 0 0 0 1px var(--ls-accent-border); }
+        .calendar-day.outside { background: var(--ls-soft); color: color-mix(in srgb, var(--ls-muted) 58%, var(--ls-card)); }
+        .calendar-day.selected { background: var(--ls-accent-soft); }
+        .calendar-day-number { width: 29px; height: 29px; font-size: 12px; }
+        .calendar-day.today .calendar-day-number { box-shadow: 0 3px 9px color-mix(in srgb, var(--ls-accent) 28%, transparent); }
+        .calendar-day.selected:not(.today) .calendar-day-number { background: var(--ls-card); color: var(--ls-accent); }
+        .calendar-event-dot { border-radius: 6px; padding: 4px 6px; line-height: 1.3; }
+        .calendar-side-panel h3 { font-size: 17px; letter-spacing: -.025em; }
+        .calendar-side-section { margin-bottom: 22px; }
+        .calendar-side-heading { padding-bottom: 12px; border-bottom: 1px solid var(--ls-border); }
+        .calendar-event-card {
+          border-color: var(--ls-border);
+          border-radius: 12px;
+          background: var(--ls-soft);
+          padding: 13px;
+          transition: transform .16s ease, border-color .16s ease;
+        }
+        .calendar-event-card:hover { transform: translateY(-1px); border-color: var(--ls-accent-border); }
+        .calendar-event-content strong { color: var(--ls-text); font-size: 12px; }
+        .calendar-event-content p { color: var(--ls-muted); line-height: 1.5; }
+        .calendar-stat { border: 1px solid var(--ls-border); background: var(--ls-soft); border-radius: 12px; padding: 15px; }
+        .calendar-stat strong { color: var(--ls-accent); font-size: 25px; }
+        .calendar-modal { border: 1px solid var(--ls-border); box-shadow: 0 24px 70px rgba(25, 20, 17, .2); }
+        .calendar-field input, .calendar-field select, .calendar-field textarea { border-color: var(--ls-border); border-radius: 10px; }
+        .calendar-secondary { border-color: var(--ls-border); border-radius: 10px; }
+
+        html[data-theme="dark"] .calendar-page { background: var(--ls-page); color: var(--ls-text); }
+        html[data-theme="dark"] .calendar-panel, html[data-theme="dark"] .calendar-side-panel,
+        html[data-theme="dark"] .calendar-modal, html[data-theme="dark"] .calendar-event-card,
+        html[data-theme="dark"] .calendar-day, html[data-theme="dark"] .calendar-icon-button,
+        html[data-theme="dark"] .calendar-stat { background: var(--ls-card); border-color: var(--ls-border); color: var(--ls-text); }
+        html[data-theme="dark"] .calendar-day.outside { background: var(--ls-soft); }
+        html[data-theme="dark"] .calendar-day.selected { background: color-mix(in srgb, var(--ls-accent) 22%, var(--ls-card)); }
+        html[data-theme="dark"] .calendar-day.selected:not(.today) .calendar-day-number { background: var(--ls-accent); color: #fff; }
+        html[data-theme="dark"] .calendar-modal h2, html[data-theme="dark"] .calendar-side-panel h3,
+        html[data-theme="dark"] .calendar-event-content strong { color: var(--ls-text); }
+        html[data-theme="dark"] .calendar-muted, html[data-theme="dark"] .calendar-event-content p { color: var(--ls-muted); }
+
+        .calendar-header h1 { margin-bottom: 9px; }
+        .calendar-layout { grid-template-columns: minmax(0, 1.65fr) minmax(285px, .8fr); align-items: stretch; gap: 20px; }
+        .calendar-panel, .calendar-side-panel { padding: 24px; }
+        .calendar-panel { position: relative; overflow: visible; }
+        .calendar-month-heading { min-height: 48px; margin-bottom: 19px; }
+        .calendar-month-heading h2 { font-size: 23px; }
+        .calendar-nav .calendar-icon-button:nth-child(2) { width: auto; min-width: 62px; padding: 0 12px; font-size: 12px; font-weight: 800; }
+        .calendar-weekdays { gap: 7px; margin-bottom: 7px; }
+        .calendar-weekday { padding: 9px 0; border-radius: 8px; background: var(--ls-soft); }
+        .calendar-grid { gap: 7px; }
+        .calendar-day {
+          position: relative;
+          min-height: 104px;
+          padding: 9px;
+          appearance: none;
+          border: 1px solid var(--ls-border);
+          border-radius: 11px;
+          font: inherit;
+          color: var(--ls-text);
+          text-align: left;
+        }
+        .calendar-day:nth-child(7n) { border-right: 1px solid var(--ls-border); }
+        .calendar-day:hover { border-color: var(--ls-accent-border); box-shadow: 0 4px 12px rgba(64,43,31,.07); }
+        .calendar-day.outside { opacity: .62; }
+        .calendar-day.selected { border-color: var(--ls-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ls-accent) 13%, transparent); }
+        .calendar-day-number {
+          width: 30px;
+          height: 30px;
+          margin: 0 0 8px auto;
+          border-radius: 9px;
+          color: var(--ls-text);
+          transition: background .15s ease, color .15s ease, transform .15s ease;
+        }
+        .calendar-day:hover .calendar-day-number { background: var(--ls-accent-soft); color: var(--ls-accent); transform: scale(1.04); }
+        .calendar-day.today .calendar-day-number {
+          background: linear-gradient(145deg, var(--ls-accent), color-mix(in srgb, var(--ls-accent) 78%, #e58b68));
+          color: #fff;
+          box-shadow: 0 4px 10px color-mix(in srgb, var(--ls-accent) 27%, transparent);
+        }
+        .calendar-day.today:hover .calendar-day-number { color: #fff; }
+        .calendar-day.selected:not(.today) .calendar-day-number { background: var(--ls-accent); color: #fff; box-shadow: 0 3px 8px color-mix(in srgb, var(--ls-accent) 20%, transparent); }
+        .calendar-day.outside .calendar-day-number { color: var(--ls-muted); }
+        .calendar-event-dot { border-radius: 7px; padding: 5px 7px; font-size: 9px; }
+        .calendar-side-panel { display: flex; flex-direction: column; }
+        .calendar-side-heading { align-items: flex-start; }
+        .calendar-side-heading .calendar-muted { margin-top: 7px; }
+        .calendar-side-panel > .calendar-side-section:nth-child(2) { padding-top: 3px; }
+        .calendar-side-panel > .calendar-side-section:nth-child(2) h3,
+        .calendar-side-panel > .calendar-side-section:nth-child(3) h3 { margin-bottom: 12px; }
+        .calendar-stat {
+          position: relative;
+          overflow: hidden;
+          border-color: var(--ls-border);
+          background: linear-gradient(135deg, var(--ls-soft), var(--ls-card));
+          border-radius: 13px;
+          padding: 15px 16px;
+        }
+        .calendar-stat strong { font-size: 27px; letter-spacing: -.04em; }
+        .calendar-empty { border: 1px dashed var(--ls-border); border-radius: 12px; background: var(--ls-soft); line-height: 1.6; }
+        .calendar-event-card { box-shadow: 0 3px 12px rgba(64,43,31,.035); }
+        .calendar-modal { border-radius: 20px; }
+        @media (max-width: 600px) {
+          .calendar-panel, .calendar-side-panel { padding: 16px; }
+          .calendar-grid, .calendar-weekdays { min-width: 560px; }
+          .calendar-day { min-height: 88px; padding: 7px; border-radius: 9px; }
+        }
+        html[data-theme="dark"] .calendar-weekday { background: var(--ls-soft); }
+        html[data-theme="dark"] .calendar-day.selected { border-color: var(--ls-accent); }
+        html[data-theme="dark"] .calendar-stat { background: linear-gradient(135deg, var(--ls-soft), var(--ls-card)); }
+        html[data-theme="dark"] .calendar-date-selector { color: var(--ls-text); }
+        html[data-theme="dark"] .calendar-picker-panel { background: var(--ls-card); }
+        html[data-theme="dark"] .calendar-picker-option { background: var(--ls-card); color: var(--ls-text); }
+        html[data-theme="dark"] .calendar-picker-option.active { background: var(--ls-accent); color: #fff; }
+        @media (max-width: 1250px) {
+          .calendar-layout { grid-template-columns: minmax(0, 1fr); }
+        }
       `}</style>
 
       <div className="calendar-header">
@@ -622,37 +836,80 @@ function Calendar() {
       <div className="calendar-layout">
         <section className="calendar-panel">
           <div className="calendar-month-heading">
-            <h2>{monthLabel}</h2>
+            <div className="calendar-date-selectors">
+              <button
+                type="button"
+                className="calendar-date-selector"
+                aria-expanded={pickerView === 'month'}
+                aria-haspopup="dialog"
+                onClick={() => setPickerView((view) => view === 'month' ? null : 'month')}
+              >
+                {monthNames[currentDate.getMonth()]}
+                <ChevronDown size={14} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="calendar-date-selector year"
+                aria-expanded={pickerView === 'year'}
+                aria-haspopup="dialog"
+                onClick={openYearPicker}
+              >
+                {currentDate.getFullYear()}
+                <ChevronDown size={14} aria-hidden="true" />
+              </button>
+            </div>
 
             <div className="calendar-nav">
               <button
-                className="calendar-icon-button"
-                onClick={() => changeMonth(-1)}
-                aria-label="Previous month"
-              >
-                <ChevronLeft size={18} />
-              </button>
-
-              <button
-                className="calendar-icon-button"
-                onClick={() => {
-                  const today = new Date()
-                  setCurrentDate(today)
-                  setSelectedDate(today)
-                }}
+                className="calendar-icon-button calendar-today-button"
+                onClick={goToToday}
               >
                 Today
               </button>
-
-              <button
-                className="calendar-icon-button"
-                onClick={() => changeMonth(1)}
-                aria-label="Next month"
-              >
-                <ChevronRight size={18} />
-              </button>
             </div>
           </div>
+
+          {pickerView && (
+            <div className="calendar-picker-panel">
+              {pickerView === 'month' ? (
+                <>
+                  <div className="calendar-picker-heading">Choose a month</div>
+                  <div className="calendar-picker-grid">
+                    {monthNames.map((month, index) => (
+                      <button
+                        key={month}
+                        type="button"
+                        className={`calendar-picker-option ${index === currentDate.getMonth() ? 'active' : ''}`}
+                        onClick={() => selectCalendarPeriod(currentDate.getFullYear(), index)}
+                      >
+                        {month.slice(0, 3)}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="calendar-picker-heading">
+                    <button type="button" aria-label="Previous years" onClick={() => setYearRangeStart((start) => start - 12)}><ChevronLeft size={16} /></button>
+                    <span>{yearRangeStart} – {yearRangeStart + 11}</span>
+                    <button type="button" aria-label="Next years" onClick={() => setYearRangeStart((start) => start + 12)}><ChevronRight size={16} /></button>
+                  </div>
+                  <div className="calendar-picker-grid">
+                    {Array.from({ length: 12 }, (_, index) => yearRangeStart + index).map((year) => (
+                      <button
+                        key={year}
+                        type="button"
+                        className={`calendar-picker-option ${year === currentDate.getFullYear() ? 'active' : ''}`}
+                        onClick={() => selectCalendarPeriod(year, currentDate.getMonth())}
+                      >
+                        {year}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
 
           <div className="calendar-weekdays">
             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
@@ -684,7 +941,10 @@ function Calendar() {
                     isToday ? 'today' : '',
                     isSelected ? 'selected' : '',
                   ].join(' ')}
-                  onClick={() => setSelectedDate(day)}
+                  onClick={() => {
+                    setSelectedDate(day)
+                    setPickerView(null)
+                  }}
                 >
                   <span className="calendar-day-number">
                     {day.getDate()}
@@ -728,7 +988,7 @@ function Calendar() {
                   })}
                 </div>
               </div>
-              <CalendarDays color="#9f402d" size={22} />
+              <CalendarDays color="var(--ls-accent)" size={22} />
             </div>
 
             {loading ? (
@@ -799,8 +1059,8 @@ function Calendar() {
             </div>
 
             <div className="calendar-stat">
-              <div className="calendar-muted">Today's events</div>
-              <strong>{todayEvents.length}</strong>
+              <div className="calendar-muted">Events on selected date</div>
+              <strong>{selectedEvents.length}</strong>
             </div>
           </div>
 

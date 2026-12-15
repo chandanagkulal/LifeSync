@@ -14,6 +14,7 @@ import {
   AlertCircle,
 } from 'lucide-react'
 import { API_URL as SERVER_URL, NOTIFICATIONS_UPDATED_EVENT } from '../services/api'
+import ViewModeToggle from '../components/ViewModeToggle'
 
 const API_URL = `${SERVER_URL}/api/subscriptions`
 
@@ -102,6 +103,7 @@ export default function Subscriptions() {
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('All')
+  const [viewMode, setViewMode] = useState('cards')
 
   const fetchSubscriptions = useCallback(async () => {
     try {
@@ -275,7 +277,7 @@ export default function Subscriptions() {
       fontSize: '14px',
     },
     primaryButton: {
-      background: '#9f402d',
+      background: 'var(--ls-accent)',
       color: '#fff',
       border: 'none',
       borderRadius: '9px',
@@ -436,7 +438,7 @@ export default function Subscriptions() {
       padding: '11px',
       border: '1px solid #e8ded5',
       borderRadius: '8px',
-      outlineColor: '#9f402d',
+      outlineColor: 'var(--ls-accent)',
       fontSize: '13px',
       background: '#fff',
     },
@@ -461,22 +463,22 @@ export default function Subscriptions() {
     {
       label: 'Total Subscriptions',
       value: summary.totalSubscriptions,
-      icon: <RefreshCw size={20} color="#9f402d" />,
+      icon: <RefreshCw size={20} color="var(--ls-accent)" />,
     },
     {
       label: 'Active Subscriptions',
       value: summary.activeSubscriptions,
-      icon: <CreditCard size={20} color="#9f402d" />,
+      icon: <CreditCard size={20} color="var(--ls-accent)" />,
     },
     {
       label: 'Monthly Spending',
       value: formatCurrency(summary.monthlySpend),
-      icon: <Wallet size={20} color="#9f402d" />,
+      icon: <Wallet size={20} color="var(--ls-accent)" />,
     },
     {
       label: 'Upcoming Renewals (30 days)',
       value: summary.upcomingRenewals,
-      icon: <CalendarDays size={20} color="#9f402d" />,
+      icon: <CalendarDays size={20} color="var(--ls-accent)" />,
     },
   ]
 
@@ -543,13 +545,7 @@ export default function Subscriptions() {
             <option value="Cancelled">Cancelled</option>
           </select>
 
-          <button
-            style={styles.secondaryButton}
-            onClick={fetchSubscriptions}
-            disabled={loading}
-          >
-            Refresh
-          </button>
+          <ViewModeToggle value={viewMode} onChange={setViewMode} label="Subscriptions view" />
         </div>
 
         {loading ? (
@@ -561,8 +557,37 @@ export default function Subscriptions() {
             No subscriptions found. Add your first subscription to get started.
           </p>
         ) : (
-          <div style={styles.tableWrap}>
-            <table style={styles.table}>
+          <>
+          <div className="record-card-grid" style={{ display: viewMode === 'cards' ? 'grid' : 'none' }}>
+            {filteredSubscriptions.map((item) => (
+              <article className="record-card" key={item._id}>
+                <div className="record-card-head">
+                  <div>
+                    <h4 className="record-card-title">{item.name}</h4>
+                    <div className="record-card-subtitle">{item.category}</div>
+                  </div>
+                  <span className={`record-card-status ${item.status === 'Active' ? 'success' : item.status === 'Paused' ? 'warning' : 'danger'}`}>{item.status}</span>
+                </div>
+                <div className="record-card-value">{formatCurrency(item.amount)}<span style={{ fontSize: 11, fontWeight: 600, color: 'var(--ls-muted)' }}> / {(item.billingCycle || 'Monthly').toLowerCase()}</span></div>
+                <div className="record-card-details">
+                  <div className="record-card-detail"><span>Next renewal</span><strong>{formatDate(item.nextBillingDate)}</strong></div>
+                  <div className="record-card-detail"><span>Payment</span><strong>{item.paymentMethod || '—'}</strong></div>
+                  {item.notes && <div className="record-card-subtitle">{item.notes}</div>}
+                  <div className="record-card-detail"><span>Status</span>
+                    <select value={item.status} onChange={(event) => handleStatusChange(item, event.target.value)} style={{ ...styles.select, ...{ padding: '5px 8px', fontSize: '10px' } }}>
+                      <option value="Active">Active</option><option value="Paused">Paused</option><option value="Cancelled">Cancelled</option>
+                    </select>
+                  </div>
+                  <div className="record-card-actions">
+                    <button type="button" title="Edit subscription" onClick={() => openEditForm(item)}><Pencil size={15} /></button>
+                    <button type="button" title="Delete subscription" onClick={() => handleDelete(item._id)}><Trash2 size={15} /></button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="record-table-wrap" style={{ display: viewMode === 'table' ? 'block' : 'none' }}>
+            <table className="record-table" style={styles.table}>
               <thead>
                 <tr>
                   {[
@@ -634,7 +659,7 @@ export default function Subscriptions() {
                             title="Edit"
                             onClick={() => openEditForm(item)}
                           >
-                            <Pencil size={15} color="#9f402d" />
+                            <Pencil size={15} color="var(--ls-accent)" />
                           </button>
 
                           <button
@@ -652,12 +677,13 @@ export default function Subscriptions() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 
       <div style={{ ...styles.card, marginTop: '18px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
-          <TrendingUp color="#9f402d" size={20} />
+          <TrendingUp color="var(--ls-accent)" size={20} />
           <strong>Annual Subscription Estimate</strong>
         </div>
         <p style={{ fontSize: '23px', fontWeight: 800, margin: '12px 0 5px' }}>

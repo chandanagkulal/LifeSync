@@ -1,6 +1,7 @@
 
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import lifeSyncLogo from '../assets/logo_lifesync.png'
 
@@ -68,30 +69,40 @@ function Login() {
           display: flex;
           align-items: center;
           justify-content: center;
-          padding: 40px 20px;
-          background: #fcf9f5;
+          padding: 24px 16px;
+          background: radial-gradient(circle at 15% 10%, #fff3e8 0, transparent 34%),
+            radial-gradient(circle at 90% 90%, #f7e8df 0, transparent 30%), #fcf9f5;
           font-family: 'Manrope', sans-serif;
         }
 
         .login-card {
           width: 100%;
-          max-width: 460px;
-          padding: 42px;
+          max-width: 420px;
+          padding: 30px 34px;
           background: #ffffff;
-          border: 1px solid #eee7df;
-          border-radius: 18px;
-          box-shadow: 0 12px 40px rgba(70, 45, 30, 0.06);
+          border: 1px solid var(--ls-accent-border);
+          border-radius: 20px;
+          box-shadow: 0 24px 60px rgba(70, 45, 30, 0.14),
+            0 6px 18px color-mix(in srgb, var(--ls-accent) 9%, transparent);
+          transition: box-shadow .2s ease, transform .2s ease, border-color .2s ease;
+        }
+
+        .login-card:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 30px 72px rgba(70, 45, 30, 0.17),
+            0 8px 22px color-mix(in srgb, var(--ls-accent) 13%, transparent);
+          border-color: var(--ls-accent);
         }
 
         .login-brand {
           display: flex;
           align-items: center;
           justify-content: center;
-          margin-bottom: 38px;
+          margin-bottom: 20px;
         }
 
         .login-logo {
-          width: 120px;
+          width: 96px;
           max-width: 100%;
           height: auto;
           display: block;
@@ -100,35 +111,20 @@ function Login() {
         }
 
         .login-heading {
-          margin-bottom: 30px;
-        }
-
-        .login-eyebrow {
-          margin-bottom: 9px;
-          color: var(--ls-accent);
-          font-size: 11px;
-          font-weight: 800;
-          letter-spacing: 2px;
+          margin-bottom: 22px;
         }
 
         .login-heading h1 {
-          margin: 0 0 9px;
-          color: #302923;
-          font-size: 27px;
-          font-weight: 800;
-        }
-
-        .login-heading p:last-child {
           margin: 0;
-          color: #827a72;
-          font-size: 13px;
-          line-height: 1.7;
+          color: #302923;
+          font-size: 24px;
+          font-weight: 800;
         }
 
         .login-form {
           display: flex;
           flex-direction: column;
-          gap: 20px;
+          gap: 15px;
         }
 
         .login-field {
@@ -170,22 +166,25 @@ function Login() {
         }
 
         .login-password-wrapper input {
-          padding-right: 65px;
+          padding-right: 52px;
         }
 
         .login-password-toggle {
           position: absolute;
           top: 50%;
-          right: 13px;
+          right: 7px;
+          width: 38px;
+          height: 38px;
           transform: translateY(-50%);
           border: none;
+          border-radius: 8px;
           background: transparent;
           color: var(--ls-accent);
-          font-family: inherit;
-          font-size: 12px;
-          font-weight: 700;
           cursor: pointer;
         }
+
+        .login-password-toggle:hover { background: var(--ls-accent-soft); }
+        .login-password-toggle:focus-visible { outline: 2px solid var(--ls-accent); outline-offset: 1px; }
 
         .login-button {
           width: 100%;
@@ -221,7 +220,7 @@ function Login() {
         }
 
         .login-footer {
-          margin-top: 28px;
+          margin-top: 20px;
           color: #827a72;
           text-align: center;
           font-size: 13px;
@@ -238,7 +237,7 @@ function Login() {
         }
 
         .login-terms {
-          margin: 28px 0 0;
+          margin: 18px 0 0;
           color: #aaa198;
           text-align: center;
           font-size: 11px;
@@ -246,7 +245,8 @@ function Login() {
 
         @media (max-width: 500px) {
           .login-card {
-            padding: 28px 22px;
+            max-width: 380px;
+            padding: 26px 22px;
           }
 
           .login-heading h1 {
@@ -265,11 +265,7 @@ function Login() {
         </div>
 
         <div className="login-heading">
-          <p className="login-eyebrow">WELCOME BACK</p>
-          <h1>Sign in to LifeSync</h1>
-          <p>
-            Your personal life management platform is waiting for you.
-          </p>
+         <center><h1>Sign in to LifeSync</h1></center>
         </div>
 
         <form onSubmit={handleSubmit} className="login-form">
@@ -306,8 +302,11 @@ function Login() {
                 type="button"
                 className="login-password-toggle"
                 onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+                title={showPassword ? 'Hide password' : 'Show password'}
               >
-                {showPassword ? 'Hide' : 'Show'}
+                {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
               </button>
             </div>
           </div>
